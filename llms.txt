@@ -9,6 +9,7 @@
 - [Syntax Tree Sandbox](https://calvinhancock.com/SYNTAX/): Drag-and-drop constituency parser. Drop words into phrase-structure containers (NP, VP, PP) and watch nested boxes become a syntax tree. Open-ended, with SVG export.
 - [PhonoTally](https://calvinhancock.com/PHONOTALLY/): Phonological process analysis for speech-language pathologists. Enter target words and a child's productions in IPA; it reports process rates (fronting, stopping, gliding and more), percent consonants correct, the consonant inventory, and a report draft for Word or PDF. Built on NEFS, a one-byte-per-phoneme encoding, and runs entirely in the browser.
 - [VERTEX](https://calvinhancock.com/VERTEX/): Code-to-flowchart editor. Write Vertex (Hancock's English-like language), Python or JavaScript and see control flow, data flow and call graphs, with nodes and blocks you can drag, click-to-trace dependencies, likely-bug findings and D2 export. Vertex programs run in the page with the same engine as SPOKEN.
+- [AI flight control, safely](https://calvinhancock.com/ai-flight-control.html): Interactive demo where an AI rewrites a drone's flight controller mid-air. Each new controller is checked by a compiler, flown first in 4,096 simulated copies of the drone on your GPU (WebGPU), then installed while the drone keeps flying; if something still goes wrong, the old controller takes back over. Built on SEER and Vertex.
 
 ## How each project works
 

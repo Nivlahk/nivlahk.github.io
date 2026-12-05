@@ -437,6 +437,7 @@
     }
     .project.soon { border-style: dashed; background: rgba(36, 18, 11, .55); }
     .project.soon .stack { margin-bottom: 0; }
+    .project.soon .stack + .project-link { margin-top: .7rem; }
     .soon-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 
     .preview { margin: -.25rem -.25rem .8rem; border: 1px solid var(--line); border-radius: .6rem; background: #1b0d07; aspect-ratio: 300 / 170; overflow: hidden; }
@@ -604,6 +605,7 @@
           <h3>A CPU that checks every jump</h3>
           <p>A custom 64-bit CPU with control-flow integrity in hardware. Runs C on an FPGA through its own LLVM backend.</p>
           <p class="stack">SystemVerilog · LLVM · FPGA</p>
+          <a class="project-link" href="./ai-flight-control.html">See the AI flight control demo →</a>
         </article>
 
         <article class="project soon">
@@ -655,6 +657,7 @@
       <a href="./SYNTAX/">Syntax Tree Sandbox</a>
       <a href="./PHONOTALLY/">PhonoTally</a>
       <a href="./VERTEX/">VERTEX</a>
+      <a href="./ai-flight-control.html">AI flight control</a>
       <a href="https://github.com/Nivlahk" rel="me">GitHub</a>
       <a href="https://linkedin.com/in/calvin-hancock-a1a711342" rel="me">LinkedIn</a>
     </nav>
