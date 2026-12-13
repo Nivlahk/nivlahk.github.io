@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mouthful</title>
+<meta name="claude:search" content="Mouthful is a phonetics game. Every sound is one switch from its neighbors: flip voicing, place or manner, or drag the mouth, and hear what changes. Collect every IPA sound, spell words sound by sound, or race a 60-second clock. An interactive sagittal section, articulation trainer and vocal tract toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Drag a tongue, make a sound. A phonetics game where you move the mouth and collect every sound in the IPA.">
+<link rel="canonical" href="https://calvinhancock.com/MOUTHFUL/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Mouthful: drag a tongue, make a sound"><meta property="og:url" content="https://calvinhancock.com/MOUTHFUL/">
+<meta property="og:description" content="A phonetics game where you move the mouth and collect every sound in the IPA.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans:wght@500;700&display=swap">
+<style>
+/* Same workbench as SYNTAX: docks on the left, dotted bench on the right; here a mouth sits on the bench. */
+:root{--bg:#e8ebf0;--panel:#f6f7fa;--bench:#fbfcfd;--dot:#cdd3dd;--ink:#151921;--ink2:#535c6c;--line:#cfd4dd;--line2:#97a0b0;--chip:#d6d9df;--ok:#14965a;--gold:#a87700;
+ --skin:#e6b08c;--skin2:#c98a66;--edge:#4a2420;--cav:#54222f;--nas:#7a3a44;--tng:#e85f78;--tng2:#c9415d;--gum:#d97f80;--tooth:#fffdf6;
+ --display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--ipa:"Noto Sans","Charis SIL","Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1117;--panel:#151920;--bench:#11151b;--dot:#262c37;--ink:#e8ebf1;--ink2:#959daa;--line:#29303b;--line2:#4d5767;--chip:#2b313c;--ok:#3fcf82;--gold:#f5c542;--skin:#c48d6c;--skin2:#a06d50;--edge:#2a1210;--cav:#35131c;--nas:#54252d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1117;--panel:#151920;--bench:#11151b;--dot:#262c37;--ink:#e8ebf1;--ink2:#959daa;--line:#29303b;--line2:#4d5767;--chip:#2b313c;--ok:#3fcf82;--gold:#f5c542;--skin:#c48d6c;--skin2:#a06d50;--edge:#2a1210;--cav:#35131c;--nas:#54252d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);padding:14px 16px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}[hidden]{display:none!important}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
+h1{font:700 28px/1 var(--display);letter-spacing:-.02em;margin:0}
+.btn{border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:7px 13px;font-size:13px}.btn:hover{background:var(--chip)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:8px 13px;font-size:13px;font-weight:500}.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--chip)}.seg button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--on,#fff)}
+.modes{--c:var(--ink);--on:var(--bg)}
+.score{margin-left:auto;display:flex;gap:16px;color:var(--ink2);font-size:13px;white-space:nowrap}
+.score b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;display:inline-block}.bump{animation:bump .7s}@keyframes bump{30%{transform:scale(1.35);color:var(--gold)}}
+.layout{display:grid;grid-template-columns:352px minmax(0,1fr);gap:14px;flex:1}
+.dock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;align-self:start;max-height:calc(100vh - 88px);overflow:auto}
+.dock h2{font:500 14px var(--body);margin:0 0 3px;display:flex;justify-content:space-between}.dock h2 span,.dock p,.dock h3{color:var(--ink2)}
+.dock p{margin:0 0 4px;font-size:13px}.dock h3{font:500 13px var(--body);margin:10px 0 5px}
+.set{display:flex;flex-wrap:wrap;gap:5px}
+.snd{font:500 16px/1 var(--ipa);min-width:34px;height:32px;padding:0 7px;border-radius:999px;border:1.5px dashed var(--line2);background:none;color:var(--ink2)}
+.snd:hover{border-color:var(--c)}.snd.got{background:var(--c);border:1.5px solid var(--c);color:#fff;font-weight:700}.snd.now{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}.snd.aim{border:2px solid var(--gold);color:var(--gold)}
+.work{display:flex;flex-direction:column;gap:10px}
+.bench{position:relative;flex:1;min-height:500px;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:radial-gradient(var(--dot) 1.1px,transparent 1.6px) 0 0/22px 22px var(--bench)}
+.bench>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
+.read{position:absolute;left:22px;top:14px;width:min(19%,240px);z-index:2;pointer-events:none}.read button{pointer-events:auto}
+#ipa{font:500 clamp(64px,8.5vw,118px)/1.2 var(--ipa);border:0;background:none;padding:0;text-align:left;display:block}#ipa.pop{animation:pop .35s}@keyframes pop{40%{transform:scale(1.14)}}
+#nm{font-size:15px;color:var(--ink2);margin:0 0 4px;text-wrap:balance}#ex{font-weight:600;font-size:15px;min-height:22px}
+.goal{position:absolute;left:22px;bottom:18px;width:min(26%,250px);z-index:3;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.goal .t{font:700 21px/1.15 var(--display)}.goal .s{color:var(--ink2);font-size:13px}.row{display:flex;gap:6px;flex-wrap:wrap}
+.slot{font:600 19px/1 var(--ipa);border:2px dashed var(--line2);border-radius:999px;padding:8px 13px;color:var(--ink2)}.slot.cur{border-color:var(--ink);color:var(--ink);background:var(--bench)}.slot.done{background:var(--ok);border:2px solid var(--ok);color:#fff}
+.bb{position:absolute;right:10px;top:10px;z-index:3;display:flex;gap:6px}
+.fx{position:absolute;z-index:4;pointer-events:none;font:700 17px var(--mono);color:var(--gold);transform:translate(-50%,-50%);text-shadow:0 0 5px var(--bench),0 0 2px var(--bench);animation:rise 1.4s forwards}@keyframes rise{0%{opacity:0}15%{opacity:1}100%{opacity:0;margin-top:-60px}}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.ctl h2{font:500 14px var(--body);margin:0}.ctl p,.ctl h3{color:var(--ink2);font:400 13px var(--body);margin:0 0 5px}.ctl #sets{display:flex;flex-wrap:wrap;gap:12px 26px}.ctl #sets>div{max-width:100%}
+#board{position:sticky;top:14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-content:start;max-height:none}.fr{--c:var(--ink)}.fr.w{flex:0 0 100%}.fr h3{margin:0 0 4px!important;font-weight:600!important;color:var(--c)!important;filter:saturate(1.1)}:root[data-theme=dark] .fr h3{color:var(--ink)!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fr h3{color:var(--ink)!important}}
+.sw{min-width:56px;height:50px;padding:3px 6px;border-radius:11px;border:2px solid var(--c);background:var(--bench);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.15;color:var(--ink2)}.sw b{font:600 20px/1.15 var(--ipa);color:var(--ink)}.sw:hover{background:color-mix(in srgb,var(--c) 16%,var(--bench))}.sw.on{background:var(--c);color:#fff}.sw.on b{color:#fff}.sw.gold{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--gold)}
+.foot{margin:10px 0 0;color:var(--ink2);font-size:13px}.foot a{color:inherit}
+svg .e{stroke:var(--edge);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.h{cursor:grab}.h circle.k{fill:#fff;stroke:var(--c);stroke-width:5}.h text,.tag text{font:700 14px var(--body);fill:#fff;text-anchor:middle}.h rect,.tag rect{fill:var(--c)}.h:focus{outline:none}.h:focus-visible circle.k{stroke:var(--ink)}.h.nud circle.k{animation:nud 1.5s infinite}@keyframes nud{50%{stroke-width:12}}
+.tag{cursor:pointer}.gh circle{fill:var(--bench);stroke:var(--c);stroke-width:1.5;opacity:.93}.gh text{font:600 13px var(--ipa);text-anchor:middle;fill:var(--ink)}.gh.on circle{fill:var(--c)}.gh.on text{fill:#fff}.gh.hint circle{stroke:var(--gold);stroke-width:5}
+#hs.dg rect,#hs.dg text{display:none}#ghosts{pointer-events:none}
+@media(max-width:860px){.layout{display:flex;flex-direction:column}.work{display:contents}.bench{order:1}#board{order:2;position:static}.ctl{order:3}.dock{max-height:none;align-self:stretch}.bench{display:flex;flex-direction:column;min-height:0}.bench>svg{position:relative;inset:auto;height:auto;aspect-ratio:640/560;overflow:hidden}
+ .read{position:static;width:auto;padding:8px 14px 0;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center;min-height:100px}#ipa{grid-row:1/3;font-size:62px;min-width:80px}.bb{position:static;padding:10px 12px 0}#ex{align-self:start}.goal{position:static;width:auto;padding:12px 14px}.score{margin-left:0}.seg button{padding:10px 11px}.snd{height:38px;min-width:40px}}@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.fx{animation:rise 1.4s steps(1) forwards!important}}
+</style></head><body>
+<header class="top"><h1>Mouthful</h1>
+<div class="seg modes" id="modes" role="group" aria-label="Game"><button data-m="explore" aria-pressed="true">Explore</button><button data-m="words" aria-pressed="false">Words</button><button data-m="rush" aria-pressed="false">Rush</button></div>
+<div class="score" aria-live="polite"><span><b id="pts">0</b> points</span><span><b id="cnt">0</b> of <span id="tot"></span> sounds</span></div></header>
+<div class="layout">
+<aside class="dock" id="board" aria-label="Every sound one switch away"></aside>
+<main class="work"><div class="bench" id="bench">
+ <div class="read"><button id="ipa" aria-label="Play this sound">ə</button><p id="nm"></p><div id="ex"></div></div>
+ <div class="bb"><button class="btn" id="mute" aria-pressed="true">Sound on</button><button class="btn" id="relax">Relax</button></div>
+ <svg id="svg" viewBox="40 110 640 560" preserveAspectRatio="xMaxYMid meet" role="group" aria-label="Side view of a mouth. Drag the handles.">
+  <path id="head" style="fill:var(--skin)" class="e"/><path id="cav" style="fill:var(--cav)"/><path id="jaw" style="fill:var(--skin)" class="e"/><path id="lt" class="e" style="fill:var(--tooth)"/>
+  <path id="tongue" class="e" style="fill:var(--tng)"/><path id="sheen" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="7" stroke-linecap="round"/><path id="side" fill="none" style="stroke:var(--edge)" stroke-width="3" stroke-dasharray="7 6" transform="translate(8 38)"/><path id="epi" class="e" style="fill:var(--gum)"/>
+  <path id="up" style="fill:var(--skin)"/><path id="gum" fill="none" style="stroke:var(--gum)" stroke-width="9" stroke-linecap="round"/><path id="roof" class="e" fill="none"/><path id="lip" class="e" style="fill:var(--gum)"/><path id="llip" class="e" style="fill:var(--gum)"/>
+  <path id="nas" style="fill:var(--nas)" class="e" d="M128 293C138 270 170 240 230 215C320 180 440 170 510 180C560 188 578 220 578 285L572 300C552 268 505 239 452 239C380 240 300 240 240 250C190 262 165 280 153 297Z"/>
+  <path d="M205 245C290 222 400 218 490 222M240 222C320 198 420 195 500 202" fill="none" style="stroke:var(--edge)" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>
+  <path id="vel" class="e" style="fill:var(--gum)"/><path id="ut" class="e" style="fill:var(--tooth)" d="M187 328C184 344 185 364 191 374Q196 379 202 374C209 362 216 350 221 335C210 328 198 325 187 328Z"/>
+  <path class="e" fill="none" d="M578 285L578 900M512 900L512 640"/><path id="f1" class="e" style="fill:var(--tooth)"/><path id="f2" class="e" style="fill:var(--tooth)"/>
+  <path class="e" fill="none" d="M196 176C208 168 226 168 238 178" stroke-width="3"/><g id="air"></g>
+  <g class="tag" id="tNose" style="--c:#c2410c" role="button" tabindex="0" aria-label="Open or close the nose passage"><rect x="312" y="136" width="116" height="30" rx="15"/><text x="370" y="156" id="tNoseT">nose shut</text></g>
+  <g class="tag" id="tVoice" style="--c:#0f7d4b" role="button" tabindex="0" aria-label="Change the vocal folds"><rect x="592" y="606" width="80" height="30" rx="15"/><text x="632" y="626" id="tVoiceT">buzz</text></g>
+  <g id="ghosts"></g><g id="hs"></g>
+ </svg>
+ <div class="goal" id="goal"></div>
+</div>
+<section class="ctl"><h2>Sound collection</h2><p>Every sound you make fills its chip. Tap an empty one to set it as your goal.</p><div id="sets"></div></section></main></div>
+<p class="foot">The mouth is a teaching sketch: real speakers vary. Inspired by Daniel Currie Hall's <a href="https://incl.pl/sammy/">Sammy</a>. Recordings from the Wikipedia IPA charts for <a href="https://en.wikipedia.org/wiki/IPA_vowel_chart_with_audio">vowels</a> and <a href="https://en.wikipedia.org/wiki/IPA_consonant_chart_with_audio">consonants</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, trimmed and re-encoded as mono MP3.</p>
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- sounds ---------- */
+// T touch, N through the nose, H hiss, G glide, L sides down, K sides down + hiss, F flick, R roll, A stop then hiss : [breath, buzz]
+const C={
+bilabial:{T:'p b',N:'m',H:'ɸ β',R:'ʙ',A:'pɸ bβ'},
+labiodental:{H:'f v',G:'ʋ',N:'ɱ',F:'ⱱ'},
+dental:{T:'t̪ d̪',N:'n̪',H:'θ ð',L:'l̪',A:'t̪θ d̪ð'},
+alveolar:{T:'t d',N:'n',H:'s z',G:'ɹ',L:'l',K:'ɬ ɮ',F:'ɾ',R:'r',A:'ts dz'},
+postalveolar:{T:'t̠ d̠',N:'n̠',H:'ʃ ʒ',L:'l̠',A:'tʃ dʒ'},
+retroflex:{T:'ʈ ɖ',N:'ɳ',H:'ʂ ʐ',G:'ɻ',L:'ɭ',F:'ɽ',A:'ʈʂ ɖʐ'},
+lamalv:{T:'t̻ d̻',N:'n̻',H:'s̻ z̻',L:'l̻',K:'ɬ̻ ɮ̻',A:'t̻s̻ d̻z̻'},
+alvpal:{T:'t̠ʲ d̠ʲ',N:'n̠ʲ',H:'ɕ ʑ',L:'l̠ʲ',A:'tɕ dʑ'},
+palatal:{T:'c ɟ',N:'ɲ',H:'ç ʝ',G:'j',L:'ʎ',A:'cç ɟʝ'},
+velar:{T:'k g',N:'ŋ',H:'x ɣ',G:'ɰ',L:'ʟ',A:'kx gɣ'},
+uvular:{T:'q ɢ',N:'ɴ',H:'χ ʁ',G:'ʁ̞',R:'ʀ',A:'qχ ɢʁ'},
+pharyngeal:{H:'ħ ʕ'}};
+// vowels: id, rounded twin, height, backness, body x, body y
+const V=[['i','y','close','front',338,314],['ɪ','ʏ','near-close','front',352,334],['e','ø','close-mid','front',340,357],['ɛ','œ','open-mid','front',348,395],['æ','œ̞','near-open','front',354,422],['a','ɶ','open','front',362,449],
+['ɨ','ʉ','close','central',393,314],['ɘ','ɵ','close-mid','central',391,350],['ə','ə̹','mid','central',394,375],['ɜ','ɞ','open-mid','central',396,401],['ɐ','ɐ̹','near-open','central',400,428],
+['ɯ','u','close','back',452,321],['ʊ̜','ʊ','near-close','back',433,338],['ɤ','o','close-mid','back',444,359],['ʌ','ɔ','open-mid','back',441,397],['ɑ','ɒ','open','back',437,443]];
+const VS={};V.forEach(v=>VS[v[0]]=v);
+// retroflex is not a place: it is postalveolar made with the tip (apical). The blade (laminal) at the same spot gives ʃ.
+const PN={retroflex:'apical postalveolar',postalveolar:'laminal postalveolar',lamalv:'laminal alveolar',alvpal:'laminal alveolo-palatal'};
+const S={tip:{},blade:{},body:{},lip:{}};
+const add=(h,id,x,y,o)=>S[h][id]={id,x,y,...o};
+[['dental','T',214,347],['dental','H',203,384],['alveolar','T',240,327],['alveolar','H',248,349],['alveolar','G',257,374],['retroflex','T',291,282],['retroflex','H',297,305],['retroflex','G',303,331]].forEach(a=>add('tip',a[0]+a[1],a[2],a[3],{p:a[0],d:a[1]}));
+add('tip','rest',230,420,{rest:1});
+[['lamalv','T',250,324],['lamalv','H',257,345],['postalveolar','T',279,294],['postalveolar','H',287,317],['alvpal','T',318,272],['alvpal','H',322,295]].forEach(a=>add('blade',a[0]+a[1],a[2],a[3],{p:a[0],d:a[1]}));
+add('blade','rest',285,398,{rest:1});
+[['palatal','T',365,258],['palatal','H',364,276],['palatal','G',364,295],['velar','T',464,264],['velar','H',464,285],['velar','G',463,305],['uvular','T',528,288],['uvular','H',518,312],['uvular','G',508,335],['pharyngeal','H',506,425]].forEach(a=>add('body',a[0]+a[1],a[2],a[3],{p:a[0],d:a[1]}));
+V.forEach(v=>add('body',v[0],v[4],v[5],{v:v[0]}));
+add('lip','open',160,402,{});add('lip','round',132,390,{r:1});add('lip','close',158,360,{p:'bilabial',d:'T'});add('lip','near',157,374,{p:'bilabial',d:'H'});add('lip','bite',190,374,{p:'labiodental',d:'H'});add('lip','bite2',192,391,{p:'labiodental',d:'G'});
+const COLOR={Stops:'#2f78f0','Nose sounds':'#c2410c',Hisses:'#0e7490','Glides and Ls':'#14854f','Flicks and rolls':'#7c3aed','Stop, then hiss':'#b91c1c',Vowels:'#be185d'};
+const GROUPS={Stops:'p pʰ b t tʰ d ʈ ɖ c ɟ k kʰ g q ɢ ʔ','Nose sounds':'m ɱ n ɳ ɲ ŋ ɴ',Hisses:'ɸ β f v θ ð s z ʃ ʒ ʂ ʐ ɕ ʑ ç ʝ x ɣ χ ʁ ħ ʕ h ɬ ɮ','Glides and Ls':'ʋ ɹ ɻ j w ɥ ɰ l ɭ ʎ ʟ','Flicks and rolls':'ⱱ ɾ ɽ ʙ r ʀ','Stop, then hiss':'ts dz tʃ dʒ ʈʂ ɖʐ tɕ dʑ tsʰ ʈʂʰ tɕʰ',Vowels:'i y ɨ ʉ ɯ u ɪ ʏ ʊ e ø ɘ ɵ ɤ o ə ɛ œ ɜ ɞ ʌ ɔ æ ɐ a ɶ ɑ ɒ'};
+const ALL={};for(const g in GROUPS)GROUPS[g].split(' ').forEach(s=>ALL[s]=g);
+const EX={'pʰ':'**p**ie','tʰ':'**t**ie','kʰ':'**k**ite',p:'s**p**y',b:'**b**ee',t:'s**t**ar',d:'**d**og',k:'s**k**y',g:'**g**o','ʔ':'uh**-**oh',m:'**m**oon',n:'**n**o','ŋ':'si**ng**',f:'**f**ish',v:'**v**an','θ':'**th**umb','ð':'**th**is',s:'**s**un',z:'**z**oo','ʃ':'**sh**oe','ʒ':'trea**s**ure',h:'**h**at','ɹ':'**r**ed',j:'**y**es',w:'**w**e',l:'**l**eaf','tʃ':'**ch**eese','dʒ':'**j**am',ts:'ca**ts**',dz:'be**ds**','ɾ':'wa**t**er (American)',i:'s**ee**','ɪ':'s**i**t','ɛ':'b**e**d','æ':'c**a**t','ə':'**a**bout','ʌ':'c**u**p','ɑ':'f**a**ther',u:'m**oo**n','ʊ':'b**oo**k','ɔ':'l**aw**',r:'pe**rr**o (Spanish)','ɲ':'ni**ñ**o (Spanish)',x:'Ba**ch** (German)','ç':'i**ch** (German)',y:'l**u**ne (French)','ø':'p**eu** (French)','ʁ':'**r**ouge (French)','ʂ':'**sh**ū 书 (Mandarin)','ɕ':'**x**iè 谢 (Mandarin)','ʈʂ':'**zh**ōng 中 (Mandarin)','tɕ':'**j**iǔ 九 (Mandarin)','ɬ':'**ll**an (Welsh)','ħ':'**ḥ**ubb (Arabic)',q:'**q**alb (Arabic)'};
+const WORDS=[['shoe','ʃ u'],['key','k i'],['zoo','z u'],['moon','m u n'],['fish','f ɪ ʃ'],['cheese','tʃ i z'],['yes','j ɛ s'],['leaf','l i f'],['thing','θ ɪ ŋ'],['book','b ʊ k'],['jazz','dʒ æ z'],['we','w i'],['hot','h ɑ t'],['green','g ɹ i n'],['tooth','t u θ'],['snack','s n æ k'],['ich','ɪ ç','de-DE','German for “I”'],['lune','l y n','fr-FR','French for “moon”'],['niño','n i ɲ o','es-ES','Spanish for “boy”'],['perro','p e r o','es-ES','Spanish for “dog”'],['书','ʂ u','zh-CN','Mandarin for “book”'],['西','ɕ i','zh-CN','Mandarin for “west”']];
+const EASY='p b t d k g m n ŋ f v θ ð s z ʃ ʒ h j w l tʃ dʒ i ɪ ɛ æ u ʊ ɑ'.split(' ');
+/* ---------- state ---------- */
+const st={h:'body',slot:'ə',lip:'open',voice:'on',nose:0,move:''};
+function sound(q){
+ const L=S.lip[q.lip],t=S[q.h][q.slot],nas='̃',ring='̊';
+ const c=L.p?L:(t.p?t:null),round=L.r,on=q.voice==='on';
+ let sy,man,mv=q.move,tags=[];
+ if(q.voice==='shut'){ if(c&&c.d==='T'&&!q.nose&&(!mv||mv==='A')){const x=C[c.p][mv||'T'];if(x)return{s:x.split(' ')[0]+'ʼ',n:(PN[c.p]||c.p)+' ejective',m:'T',p:c.p}} return{s:'ʔ',n:'glottal stop',m:'T',p:'glottal'} }
+ if(!c){
+  if(!on)return{s:'h'+(q.nose?nas:''),n:'voiceless glottal fricative',m:'H',p:'glottal'};
+  const v=VS[t.v||'ə'];return{s:(round?v[1]:v[0])+(q.nose?nas:''),n:[q.nose?'nasalised':'',v[2],v[3],round?'rounded':'unrounded','vowel'].filter(Boolean).join(' '),m:'V',p:v[0],v};
+ }
+ const R=C[c.p];let k=c.d;
+ if(mv==='L'){if(k==='T'&&R.L)k='L';else if(k==='H'&&R.K)k='K'}
+ else if(mv==='F'){if(R.F&&k!=='G')k='F'}else if(mv==='R'){if(R.R&&k==='T')k='R'}else if(mv==='A'){if(R.A&&k==='T')k='A'}
+ if(q.nose&&(k==='T'||(c.p==='labiodental'&&k==='H'))&&R.N)k='N';
+ const a=R[k].split(' '),one=a.length===1;sy=one?a[0]:a[on?1:0];
+ if(round&&k==='G'&&c.p==='velar')sy=on?'w':'ʍ';else if(round&&k==='G'&&c.p==='palatal')sy='ɥ'+(on?'':ring);
+ else{if(one&&!on)sy+='̥';if(round)sy+='ʷ'}
+ if(q.voice==='puff'&&'TA'.includes(k))sy+='ʰ';
+ if(q.nose&&k!=='N')sy+=nas;
+ man={T:'stop',N:'nasal',H:'fricative',G:'approximant',L:'lateral approximant',K:'lateral fricative',F:'tap',R:'trill',A:'affricate'}[k];
+ const pl=sy==='w'||sy==='ʍ'?'labial-velar':(PN[c.p]||c.p);
+ return{s:sy,n:(on?'voiced ':sy.includes('ʰ')?'aspirated voiceless ':'voiceless ')+(round&&pl!=='labial-velar'?'rounded ':'')+pl+' '+man+(c.p==='retroflex'?' (retroflex)':''),m:k,p:c.p,lip:!!L.p};
+}
+// every reachable sound -> simplest mouth that makes it
+const POSE={};
+for(const move of ['','L','F','R','A'])for(const nose of [0,1])for(const voice of ['on','off','puff','shut'])for(const lip of ['open','round'])for(const h of ['body','tip','blade'])for(const slot in S[h]){const q={h,slot,lip,voice,nose,move},s=sound(q).s;if(!POSE[s])POSE[s]=q}
+for(const move of ['','F','R','A'])for(const nose of [0,1])for(const voice of ['on','off','puff'])for(const lip of ['close','near','bite','bite2']){const q={h:'body',slot:'ə',lip,voice,nose,move},s=sound(q).s;if(!POSE[s])POSE[s]=q}
+POSE.h={...POSE['ə'],voice:'off'};POSE['ʔ']={...POSE['ə'],voice:'shut'};
+/* ---------- audio ---------- */
+const F={i:[280,2250],'ɪ':[400,1950],e:[400,2100],'ɛ':[560,1800],'æ':[700,1700],a:[780,1450],'ɨ':[300,1600],'ɘ':[420,1500],'ə':[500,1450],'ɜ':[580,1400],'ɐ':[700,1350],'ɯ':[310,1300],'ʊ̜':[420,1200],'ɤ':[440,1200],'ʌ':[620,1180],'ɑ':[720,1080]};
+const NZ={bilabial:[1200,.5,.25],labiodental:[4500,.5,.3],dental:[5500,.6,.3],alveolar:[6800,2,.8],postalveolar:[3000,2,.9],retroflex:[2400,2,.9],lamalv:[6000,2,.8],alvpal:[3900,2.5,.8],palatal:[3600,3,.6],velar:[1600,3,.8],uvular:[1200,3,.8],pharyngeal:[900,2,.7],glottal:[1300,.6,.45]};
+let ac,nd,muted=false,el=new Audio(),liveT;
+function boot(){ if(ac){ac.resume();return} const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+ const g=(v,to)=>{const x=ac.createGain();x.gain.value=v;x.connect(to);return x},out=g(.55,ac.destination),o=ac.createOscillator();o.type='sawtooth';o.frequency.value=118;
+ const vib=ac.createOscillator();vib.frequency.value=5;const vg=g(1.6,o.frequency);vib.connect(vg);vib.start();
+ const vo=g(0,out),fs=[1,.55,.2].map((a,i)=>{const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=[6,10,11][i];b.frequency.value=[500,1500,2600][i];o.connect(b);b.connect(g(a*2,vo));return b});
+ const lo=g(0,out),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;o.connect(lp);lp.connect(lo);o.start();
+ const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const n=ac.createBufferSource();n.buffer=buf;n.loop=true;const nf=ac.createBiquadFilter();nf.type='bandpass';const ng=g(0,out);n.connect(nf);nf.connect(ng);n.start();
+ nd={o,vo,fs,lo,nf,ng}}
+const to=(p,v,t=.03,at)=>p.setTargetAtTime(v,at??ac.currentTime,t);
+function live(r,q,at){ if(!ac||muted)return;const on=r&&q.voice==='on';let v=0,l=0,z=0;
+ if(r){ if(r.m==='V'||'GLFR'.includes(r.m)){v=on?.5:0;const round=S.lip[q.lip].r;let f=r.m==='V'?F[r.v[0]]:r.p==='palatal'?[280,2300]:r.p==='velar'?[300,700]:r.m==='L'?[350,1100]:[350,1300];f=[f[0],f[1]*(round?(f[1]>1600?.83:.68):1),r.p==='alveolar'&&r.m==='G'?1700:2600];f.forEach((x,i)=>to(nd.fs[i].frequency,x,.03,at));if(q.nose)l=.12;if(!on)z=.15}
+  if(r.m==='N')l=on?.3:0; if('HKA'.includes(r.m)){const w=NZ[r.p];nd.nf.frequency.value=w[0];nd.nf.Q.value=w[1];z=w[2]*.45;if(on)l=.14} if(r.m==='T'&&on)l=.05 }
+ to(nd.vo.gain,v,.03,at);to(nd.lo.gain,l,.03,at);to(nd.ng.gain,z,.03,at)}
+function hush(){if(ac)[nd.vo,nd.lo,nd.ng].forEach(x=>{x.gain.cancelScheduledValues(ac.currentTime);to(x.gain,0,.02)})}
+const base=s=>s.normalize('NFC');
+function play(s,r){ if(muted)return;clearTimeout(liveT);hush();
+ const rec=window.MOUTH_AUDIO&&MOUTH_AUDIO[s];el.pause();if(rec){el=new Audio(rec);el.play().catch(()=>{});return}
+ boot();if(!ac)return;r=r||sound(st);
+ // the sound alone: no carrier vowel
+ const q=sound(st).s===s?st:POSE[s]||st,w=NZ[r.p];
+ if(r.m==='T'){nd.nf.frequency.value=w[0];nd.nf.Q.value=w[1];to(nd.ng.gain,.7,.004);if(q.voice==='on')to(nd.lo.gain,.25,.004);liveT=setTimeout(hush,s.includes('ʰ')?150:s==='ʔ'?20:45);return}
+ live(r,q);
+ if(r.m==='A'){to(nd.ng.gain,.7,.004);liveT=setTimeout(hush,s.includes('ʰ')?260:170);return}
+ if(r.m==='R')for(let i=0;i<9;i++)nd.vo.gain.setValueAtTime(i%2?.45:.04,ac.currentTime+i*.04);
+ liveT=setTimeout(hush,r.m==='V'?600:r.m==='F'?90:360)}
+/* ---------- drawing ---------- */
+const P={tx:230,ty:420,bx:394,by:375,lx:160,ly:402,ul:146,j:12,vel:0,root:0,fg:4,wx:285,wy:398,lam:0,ap:0};let drag=null,tongue=[],WH=[285,398];
+function target(){
+ const t=S[st.h][st.slot],L=S.lip[st.lip],T={vel:st.nose,fg:{on:5,off:17,puff:24,shut:0}[st.voice],ul:146-(L.r?22:0),root:0};
+ const tip=st.h==='tip',bl=st.h==='blade',vow=VS['ə'];
+ const b=tip?(t.p==='retroflex'?{x:410,y:360}:{x:388,y:364}):bl?{lamalv:{x:380,y:350},postalveolar:{x:374,y:322},alvpal:{x:378,y:290}}[t.p]:t;
+ T.bx=b.x;T.by=b.y;const open=!t.p&&!L.p;T.j=L.p?0:open?Math.max(4,(b.y-312)/138*38):6;
+ T.ap=tip?{retroflex:1,alveolar:.4,dental:0}[t.p]:0;T.lam=bl?1:0;
+ if(tip){T.tx=t.x;T.ty=t.y}else if(bl){[T.tx,T.ty]={lamalv:[220,380],postalveolar:[236,372],alvpal:[232,392]}[t.p];T.wx=t.x;T.wy=t.y}else{T.tx=230+(b.x-394)*.16;T.ty=410+T.j*.75}
+ if(t.p==='pharyngeal')T.root=1;
+ T.lx=L.x;T.ly=L.p?L.y:L.y-14+T.j*(L.r?.6:1);
+ if(drag){const[x,y]=drag.at;if(drag.h==='blade'){T.lam=1;T.wx=x*.45+(bl?T.wx:285)*.55;T.wy=y*.45+(bl?T.wy:398)*.55}else if(drag.h==='tip'){T.tx=x*.45+T.tx*.55;T.ty=y*.45+T.ty*.55}else if(drag.h==='body'){T.bx=x*.45+T.bx*.55;T.by=y*.45+T.by*.55}else{T.lx=x*.45+T.lx*.55;T.ly=(y-8)*.45+T.ly*.55}}
+ return T}
+const f=n=>n.toFixed(1);
+function spline(p){let out=[];const n=p.length;for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n],d=p[(i+2)%n];const k=.17;out.push([b,[b[0]+(c[0]-a[0])*k,b[1]+(c[1]-a[1])*k],[c[0]-(d[0]-b[0])*k,c[1]-(d[1]-b[1])*k],c])}return out}
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const V0=[450,240,490,236,540,244,574,258,582,266,582,282,572,290,566,296,560,326,548,324,538,318,545,304,528,296,500,280,478,272,450,268],V1=[450,240,492,244,530,285,548,340,554,354,554,374,543,376,532,374,534,354,526,342,520,330,512,318,506,310,492,290,474,272,450,268];
+function draw(now){
+ const{tx,ty,bx,by,lx,ly,ul,j,vel,root}=P;
+ $('head').setAttribute('d',`M260 -300C200 -120 176 60 178 112C178 132 190 142 186 160C178 190 120 235 106 262C100 280 116 294 138 296C152 297 162 300 161 310C158 318 ${ul+6} 326 ${f(ul)} 344C${f(ul+2)} 360 168 362 182 352L240 420L330 560C350 600 356 640 350 900L690 900C676 640 650 540 680 440C730 330 760 -100 700 -300Z`);
+ $('cav').setAttribute('d','M172 350L186 330L240 320L300 270L380 250L450 250L520 235L578 260L578 900L512 900L505 590L300 560L220 470L178 450C182 420 184 384 172 350Z');
+ $('jaw').setAttribute('d',`M${f(lx+24)} ${f(ly+16)}C${f(lx+14)} ${f(ly+2)} ${f(lx-10)} ${f(ly)} ${f(lx-10)} ${f(ly+14)}C${f(lx-12)} ${f(ly+30)} 162 ${f(ly+34)} 164 ${f(436+j)}C158 ${f(450+j)} 144 ${f(466+j)} 149 ${f(496+j)}C154 ${f(524+j)} 190 ${f(538+j)} 240 ${f(542+j)}C290 ${f(547+j)} 332 ${f(560+j*.5)} 345 610C353 650 350 680 350 900L512 900L512 580L470 566L250 ${f(474+j)}C236 ${f(462+j)} 226 ${f(446+j)} 218 ${f(430+j)}C206 ${f(426+j)} 196 ${f(424+j)} ${f(lx+24)} ${f(ly+16)}Z`);
+ $('llip').setAttribute('d',`M${f(lx+24)} ${f(ly+17)}C${f(lx+16)} ${f(ly-1)} ${f(lx-10)} ${f(ly-2)} ${f(lx-11)} ${f(ly+14)}C${f(lx-11)} ${f(ly+26)} ${f(lx)} ${f(ly+30)} ${f(lx+8)} ${f(ly+30)}C${f(lx+18)} ${f(ly+28)} ${f(lx+24)} ${f(ly+22)} ${f(lx+24)} ${f(ly+17)}Z`);
+ $('lip').setAttribute('d',`M${f(ul+9)} 328C${f(ul+1)} 334 ${f(ul-2)} 344 ${f(ul)} 350C${f(ul+4)} 362 170 362 183 352C186 344 184 338 180 334C172 326 ${f(ul+18)} 324 ${f(ul+9)} 328Z`);
+ $('lt').setAttribute('d',`M201 ${f(398+j)}C203 ${f(390+j)} 208 ${f(391+j)} 211 ${f(397+j)}L226 ${f(434+j)}C220 ${f(442+j)} 208 ${f(440+j)} 206 ${f(432+j)}Z`);
+ // tongue
+ const ap=P.ap,lam=P.lam,two=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+ const rx=Math.min(root?566:540,505+(bx-394)*.28+root*34),sh=Math.max(0,(330-by)/70);
+ const mid=two([tx*.5+bx*.5-6,Math.max(ty*.45+by*.55-8,278)],[P.wx,P.wy],lam);
+ // apical: tip points up, hollow under and behind it. laminal: tip stays down, blade does the work.
+ const front=[[[244,474+j],[254,474+j]],[[tx+22,Math.max(ty+34,ty*.6+190)],[302,434+j]],[[tx+9,ty+22],[tx+15,ty+72]],[[tx+2,ty+11],[tx-6,ty+17]],[[tx,ty],[tx,ty]],[two([tx+22,ty-5],[tx*.5+P.wx*.5-6,ty*.5+P.wy*.5-6],lam),[tx+21,ty+17]],[mid,[tx+46,Math.min(ty+74,by+4)]],[[Math.max(bx-38,mid[0]+14),by+9-sh*2],[bx-30,by+5]]].map(q=>two(q[0],q[1],ap));
+ const W=two(two(front[5],front[6],.5),[P.wx,P.wy],lam);
+ const pts=[...front,[bx,by],[bx+48,by+19],[Math.min(rx+6,568),Math.max(by+95,root?440:430)],[rx-4,520],[506,584],[440,600],[320,548+j*.5]];
+ const sp=spline(pts);tongue=sp;
+ $('tongue').setAttribute('d','M'+sp[0][0].map(f).join(' ')+sp.map(s=>'C'+s.slice(1).map(p=>p.map(f).join(' ')).join(' ')).join('')+'Z');
+ const sg=sp.slice(6,9);
+ $('sheen').setAttribute('d','M'+sg[0][0].map(f).join(' ')+sg.map(s=>'C'+s.slice(1).map(p=>p.map(f).join(' ')).join(' ')).join(''));$('sheen').setAttribute('transform','translate(4 13)');const sd=sp.slice(4,9);$('side').setAttribute('d',st.move==='L'&&'LK'.includes(sound(st).m)?'M'+sd[0][0].map(f).join(' ')+sd.map(s=>'C'+s.slice(1).map(p=>p.map(f).join(' ')).join(' ')).join(''):'');
+ const ex=rx-505;$('epi').setAttribute('d',`M498 588C${f(508+ex)} 560 ${f(522+ex*.8)} 530 ${f(522+ex*.8)} 506C${f(532+ex*.7)} 520 ${f(530+ex*.5)} 560 512 600Z`);
+ const R='M182 352C188 344 182 332 190 327L212 333C222 341 234 336 246 326C262 315 270 298 290 285C320 268 350 262 385 262C415 262 440 265 456 269';
+ $('up').setAttribute('d',R+'L456 225L200 225L161 290L161 310C166 320 170 340 182 352Z');$('roof').setAttribute('d',R);$('gum').setAttribute('d','M214 329C224 336 234 331 244 322C260 310 268 294 288 281C320 264 350 258 385 258C415 258 440 261 452 265');
+ const v=mix(V0,V1,vel);$('vel').setAttribute('d',`M${f(v[0])} ${f(v[1])}C`+v.slice(2).map(f).join(' ')+'Z');
+ const buzz=st.voice==='on'&&!still?Math.sin(now/22)*3:0,g=Math.max(0,P.fg+buzz*(P.fg>2?1:0)),m=545;
+ $('f1').setAttribute('d',`M512 622C524 626 ${f(m-g-4)} 632 ${f(m-g)} 640C${f(m-g-6)} 650 522 654 512 662Z`);$('f2').setAttribute('d',`M578 622C566 626 ${f(m+g+4)} 632 ${f(m+g)} 640C${f(m+g+6)} 650 568 654 578 662Z`);
+ for(const h of ['tip','blade','body','lip']){const p=h==='tip'?[tx,ty]:h==='blade'?(WH=W):h==='body'?[bx,by]:[lx,ly+14];H[h].setAttribute('transform',`translate(${f(p[0])} ${f(p[1])})`)}
+}
+/* ---------- air ---------- */
+const N=34,air=[];for(let i=0;i<N;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');$('air').append(c);air.push({c,t:i/N,nose:i%2,r:Math.random()})}
+const roofY=x=>{const k=[[200,374],[212,335],[246,326],[268,303],[290,285],[330,268],[385,262],[456,269],[520,300],[560,330]];for(let i=1;i<k.length;i++)if(x<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return 330};
+function topY(x){let m=900;for(const s of tongue)for(let t=0;t<=1;t+=.25){const u=1-t,X=u*u*u*s[0][0]+3*u*u*t*s[1][0]+3*u*t*t*s[2][0]+t*t*t*s[3][0];if(Math.abs(X-x)<14){const Y=u*u*u*s[0][1]+3*u*u*t*s[1][1]+3*u*t*t*s[2][1]+t*t*t*s[3][1];if(Y<m)m=Y}}return m===900?430:m}
+function at(path,d){let i=0;while(i<path.length-2&&d>path[i+1][2])i++;const a=path[i],b=path[i+1],t=Math.max(0,Math.min(1,(d-a[2])/(b[2]-a[2]||1)));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function len(p){let L=0;p[0][2]=0;for(let i=1;i<p.length;i++){L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);p[i][2]=L}return p}
+const CX={bilabial:[160],labiodental:[190],dental:[208],alveolar:[245],lamalv:[250],postalveolar:[283],alvpal:[318],retroflex:[293],palatal:[364],velar:[464],uvular:[522],pharyngeal:[548],glottal:[545]};
+function breathe(dt){
+ const r=sound(st),noseP=len([[545,690],[545,640],[556,520],[562,420],[564,320],[552,240],[480,205],[380,205],[270,225],[190,252],[143,288],[118,325],[80,370]]);
+ const pts=[[545,690],[545,640],[552,520],[550,430]];for(let x=525;x>=215;x-=31)pts.push([x,(roofY(x)+topY(x))/2]);pts.push([200,383],[168,(358+P.ly)/2],[110,(362+P.ly)/2],[50,(372+P.ly)/2]);len(pts);
+ const block=r.p==='glottal'&&r.m==='T'?'g':'TN'.includes(r.m)||st.voice==='shut'?'o':'';
+ const hiss='HKAR'.includes(r.m)&&r.m!=='R',cx=r.m==='V'?0:CX[r.p][0];let stop=1e9;
+ if(st.voice==='shut')stop=50;else if(block==='o')for(const p of pts)if(p[1]<450&&p[0]>cx+4)stop=p[2]+12;
+ for(const a of air){const np=st.nose&&(a.nose||r.m==='N'),path=np?noseP:pts,total=path[path.length-1][2];a.t+=dt*(.13+.05*a.r);if(a.t>1)a.t-=1;let d=a.t*total;const lim=np?(st.voice==='shut'?50:1e9):stop;let o=1;
+  if(d>lim){d=lim-a.r*70;d=Math.max(0,d);o=.75}
+  let[x,y]=at(path,d);if(hiss&&!np&&x<cx+8&&d>300){x+=(Math.random()-.5)*13;y+=(Math.random()-.5)*15}
+  else if(d<lim-80||d<lim){x+=Math.sin(a.r*40)*4;y+=Math.cos(a.r*50)*4}
+  a.c.setAttribute('cx',f(x));a.c.setAttribute('cy',f(y));a.c.setAttribute('r',hiss&&x<cx?2.6:3.6);a.c.setAttribute('opacity',(o*Math.min(1,a.t*8,(1-a.t)*7)*.9).toFixed(2));a.c.setAttribute('fill',st.voice==='on'&&y<640?'#ffd75e':'#bfe4ff');a.c.setAttribute('stroke','#0005')}}
+/* ---------- handles ---------- */
+const HC={tip:'#2f78f0',blade:'#0e7490',body:'#7c3aed',lip:'#be185d'},H={};
+for(const h of ['lip','body','blade','tip']){const off=h==='tip'?[-4,34]:h==='blade'?[6,-29]:h==='body'?[0,38]:[-48,6];$('hs').insertAdjacentHTML('beforeend',`<g class="h nud" data-h="${h}" tabindex="0" role="slider" aria-label="${h==='tip'?'tongue tip':h==='blade'?'tongue blade':h==='body'?'tongue body':'lips'}" aria-valuenow="0" style="--c:${HC[h]}"><rect x="${off[0]-(h==='lip'?25:24)}" y="${off[1]-13}" width="${h==='lip'?50:48}" height="24" rx="12"/><text x="${off[0]}" y="${off[1]+4}">${h==='lip'?'lips':h}</text><circle class="k" r="13"/></g>`);H[h]=$('hs').lastElementChild}
+const pt=e=>{const m=$('svg').getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]};
+function put(h,id){ if(h==='lip'){st.lip=id;if(S.lip[id].p){st.h='body';st.slot='ə'}}
+ else{st.h=h;st.slot=id;if(id==='rest'){st.h='body';st.slot='ə'}if(S.lip[st.lip].p)st.lip='open'} }
+const near=(h,x,y)=>{let b,bd=1e9;for(const id in S[h]){const s=S[h][id],d=Math.hypot(s.x-x,(s.y+(h==='lip'?14:0))-y);if(d<bd){bd=d;b=id}}return b};
+function ghosts(h){ const g=$('ghosts');if(!h){g.innerHTML='';return}
+ const cur=h==='lip'?st.lip:st.h===h?st.slot:'';const want=null;
+ g.innerHTML=Object.values(S[h]).map(s=>{const q={...st};if(h==='lip'){q.lip=s.id;if(s.p){q.h='body';q.slot='ə'}}else{q.h=h;q.slot=s.id;if(s.id==='rest'){q.h='body';q.slot='ə'}if(S.lip[q.lip].p)q.lip='open'}
+  const hint=want&&(h==='lip'?want.lip===s.id:want.h===h&&want.slot===s.id);const y=s.y+(h==='lip'?14:0);
+  return`<g class="gh ${cur===s.id?'on':''} ${hint?'hint':''}" style="--c:${HC[h]}"><circle cx="${s.x}" cy="${y}" r="${h==='lip'&&0?9:10.5}"/><text x="${s.x}" y="${y+4.5}">${mode==="rush"?'':sound(q).s}</text></g>`}).join('')}
+$('svg').addEventListener('pointerdown',e=>{ if(e.target.closest('.tag'))return;const[x,y]=pt(e);let b,bd=52;const hp={tip:[P.tx,P.ty],blade:WH,body:[P.bx,P.by],lip:[P.lx,P.ly+14]};for(const h in hp){const d=Math.hypot(hp[h][0]-x,hp[h][1]-y);if(d<bd){bd=d;b=h}}
+ if(!b)return;e.preventDefault();boot();clearTimeout(liveT);hush();el.pause();$('svg').setPointerCapture(e.pointerId);H[b].classList.remove('nud');$('hs').classList.add('dg');drag={h:b,at:[x,y],moved:0,x,y};ghosts(b)});
+$('svg').addEventListener('pointermove',e=>{ if(!drag)return;const[x,y]=pt(e);drag.at=[x,y];if(Math.hypot(x-drag.x,y-drag.y)>5)drag.moved=1;if(!drag.moved)return;const id=near(drag.h,x,y),was=drag.h==='lip'?st.lip:st.h===drag.h?st.slot:'';if(id!==was){put(drag.h,id);ghosts(drag.h);show()}});
+const drop=()=>{if(!drag)return;const m=drag.moved;drag=null;$('hs').classList.remove('dg');ghosts();hush();if(m)settle()};
+$('svg').addEventListener('pointerup',drop);$('svg').addEventListener('pointercancel',drop);
+for(const h in H)H[h].addEventListener('keydown',e=>{const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!D)return;e.preventDefault();boot();H[h].classList.remove('nud');const c=h==='lip'?S.lip[st.lip]:st.h===h?S[h][st.slot]:S[h].rest||S.body['ə'];let b,bd=1e9;for(const s of Object.values(S[h])){const dx=s.x-c.x,dy=s.y-c.y,al=dx*D[0]+dy*D[1],cr=Math.abs(dx*D[1]+dy*D[0]);if(al>2&&al>=cr*.6){const d=al+cr*1.5;if(d<bd){bd=d;b=s.id}}}if(b){put(h,b);ghosts(h);settle()}});
+for(const h in H)H[h].addEventListener('blur',()=>drag||ghosts());
+/* ---------- controls ---------- */
+// Every sound is a bundle of switches. rows(q) lists every sound that differs from q by exactly one.
+const PL=[['bilabial','lips'],['labiodental','lip+teeth'],['dental','teeth'],['alveolar','ridge'],['postalveolar','behind'],['alvpal','front roof'],['palatal','roof'],['velar','soft roof'],['uvular','uvula'],['pharyngeal','pharynx'],['glottal','throat']];
+const MN=[['T','stop'],['A','stop+hiss'],['H','hiss'],['G','glide'],['L','sides'],['K','side hiss'],['F','flick'],['R','roll']];
+const VC=[['on','buzz'],['off','breath'],['puff','puff'],['shut','shut']],HT=['close','near-close','close-mid','mid','open-mid','near-open','open'],HL=['high','near-high','mid-high','mid','mid-low','near-low','low'];
+const FC={Voice:'#0f7d4b',Nose:'#c2410c',Lips:'#be185d',Place:'#2f78f0','Tip or blade':'#0e7490',Manner:'#7c3aed',Height:'#7c3aed','Front or back':'#2f78f0'};
+const GLIDE={i:'palatalG','ɯ':'velarG','ɑ':'pharyngealH'},open=q=>S.lip[q.lip].p?'open':q.lip;
+function cons(q,p,k){ let n={...q,move:{A:'A',L:'L',K:'L',F:'F',R:'R'}[k]||''};const d='HK'.includes(k)?'H':k==='G'?'G':'T';
+ if(p==='bilabial'||p==='labiodental'){if(q.lip==='round')return;n.lip=p==='bilabial'?{T:'close',H:'near'}[d]:{H:'bite',G:'bite2'}[d]||(k==='F'||(q.nose&&k==='T')?'bite':'');n.h='body';n.slot='ə';if(!n.lip)return}
+ else{n.h=['tip','blade','body'].find(h=>S[h][p+d]);if(!n.h)return;n.slot=p+d;n.lip=open(q)}
+ const r=sound(n);if(r.p===p&&(r.m===k||(q.nose&&k==='T'&&r.m==='N')||(q.voice==='shut'&&k==='A'&&r.s.length>2)))return n}
+function rows(q){ const r=sound(q),L=S.lip[q.lip],t=S[q.h][q.slot],c=L.p?L:t.p?t:null,out=[],me=r.s;
+ const row=(name,list)=>{const seen=new Set(),ch=[];for(const[n,l]of list){if(!n)continue;const s=sound(n).s;if(seen.has(s))continue;seen.add(s);ch.push({q:n,s,l,on:s===me})}if(ch.length>1)out.push({name,ch})};
+ const glot=r.p==='glottal';
+ const k=glot?(r.s[0]==='h'?'H':'T'):!c?'V':r.m==='N'?'T':q.voice==='shut'?(q.move==='A'?'A':'T'):r.m;
+ row('Voice',VC.map(([v,l])=>{const n={...q,voice:v},x=sound(n);if(v==='puff'&&!x.s.includes('ʰ'))return[];if(c&&!glot&&x.p==='glottal')return[];return[n,l]}));
+ row('Nose',[0,1].map(v=>{const n={...q,nose:v};return[(r.s==='ʔ'&&v)||(q.voice==='shut')?null:n,v?'open':'shut']}));
+ if(!L.p&&!glot)row('Lips',['open','round'].map(l=>[{...q,lip:l},l==='open'?'relaxed':'round']));
+ if(k==='V'){
+  const v=VS[t.v||'ə'],go=w=>({...q,h:'body',slot:w[0]});
+  row('Front or back',['front','central','back'].map(b=>{const w=V.find(w=>w[2]===v[2]&&w[3]===b);return[w&&go(w),b]}));
+  row('Height',HT.map((h,i)=>{const w=V.find(w=>w[2]===h&&w[3]===v[3]);return[w&&go(w),HL[i]]}));
+  row('Manner',[[{...q},'vowel'],[GLIDE[v[0]]&&{...q,h:'body',slot:GLIDE[v[0]],move:''},v[0]==='ɑ'?'hiss':'glide']]);
+ }else{
+  const p=glot?'glottal':c.p,b0=glot?{...q,h:'body',slot:'ə',lip:'open',voice:'off'}:q;
+  const edge={alveolar:['alveolar','lamalv'],lamalv:['alveolar','lamalv'],postalveolar:['retroflex','postalveolar'],retroflex:['retroflex','postalveolar']}[p];
+  row('Place',PL.flatMap(a=>a[0]==='postalveolar'&&'HA'.includes(k)&&!(edge&&edge.includes('postalveolar'))?[['postalveolar','behind'],['retroflex','behind, tip']]:[a]).map(([x,l])=>{
+   if(x==='glottal')return[glot?q:q.voice==='off'&&!q.nose&&k==='H'?{...q,h:'body',slot:'ə',lip:'open',move:''}:q.voice==='off'&&!q.nose&&k==='T'?{...q,h:'body',slot:'ə',lip:'open',move:'',voice:'shut'}:null,l];
+   let y=x;if(x==='postalveolar')y=edge&&edge.includes('postalveolar')?p:'HA'.includes(k)?'postalveolar':'retroflex';if(x==='alveolar'&&p==='lamalv')y='lamalv';
+   return[y===p?q:cons(b0,y,k),l]}));
+  if(edge)row('Tip or blade',edge.map((x,i)=>[x===p?q:cons(q,x,k),i?'blade':'tip']));
+  if(glot)row('Manner',[[{...b0,voice:'shut',nose:0},'stop'],[{...b0,voice:'off'},'hiss']]);
+  else{const g=Object.keys(GLIDE).find(v=>GLIDE[v]===p+(c.d));row('Manner',[...MN.map(([m,l])=>[m===k?q:cons(q,p,m),l]),[g&&{...q,h:'body',slot:g,move:''},'vowel']])}
+ }
+ return out}
+// shortest route, one switch at a time
+function route(q,to){ const s0=sound(q).s;if(s0===to)return[];const from=new Map([[s0,null]]);let edge=[q];
+ while(edge.length){const nx=[];for(const a of edge){const as=sound(a).s;for(const w of rows(a))for(const c of w.ch)if(!from.has(c.s)){from.set(c.s,[as,w.name]);if(c.s===to){const out=[];let x=to;while(from.get(x)){const[b,n]=from.get(x);out.unshift({from:b,s:x,f:n});x=b}return out}nx.push(c.q)}}edge=nx}
+ return null}
+let chips=[];
+function board(){const step=hintOn&&aim()&&(route(st,aim())||[])[0];chips=[];
+ $('board').innerHTML=`<h2 style="flex:0 0 100%;margin:0">One switch from [${sound(st).s}]</h2>`+rows(st).map(w=>`<div class="fr ${w.ch.length>2?'w':''}" style="--c:${FC[w.name]}"><h3>${w.name}</h3><div class="set">${w.ch.map(c=>`<button class="sw ${c.on?'on':''} ${step&&step.f===w.name&&step.s===c.s?'gold':''}" data-i="${chips.push(c)-1}" data-id="${w.name+c.l}" aria-pressed="${c.on}"><b>${c.s}</b>${c.l}</button>`).join('')}</div></div>`).join('')}
+$('board').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;boot();const id=b.dataset.id;Object.assign(st,chips[b.dataset.i].q);settle();const n=[...document.querySelectorAll('.sw')].find(x=>x.dataset.id===id);if(n)n.focus({preventScroll:true})};
+const nose=()=>{boot();st.nose=1-st.nose;settle()},voice=()=>{boot();st.voice={on:'off',off:'puff',puff:'shut',shut:'on'}[st.voice];settle()};
+[['tNose',nose],['tVoice',voice]].forEach(([i,fn])=>{$(i).onclick=fn;$(i).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}});
+$('relax').onclick=()=>{Object.assign(st,{h:'body',slot:'ə',lip:'open',voice:'on',nose:0,move:''});settle()};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',!muted);clearTimeout(liveT);hush();el.pause();if(window.speechSynthesis)speechSynthesis.cancel()};
+$('ipa').onclick=()=>play(sound(st).s);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='v')voice();else if(k==='n')nose()});
+/* ---------- game ---------- */
+let lastQ={},par=0,used=0,trail=[],mode='explore',pts=0,got=new Set(),goal=null,hintOn=false,wi=0,wk=0,wdone=false,rush=null;
+const bold=s=>s.replace(/\*\*(.+?)\*\*/g,'<u>$1</u>'),clue=s=>EX[s]?'as in '+bold(EX[s]):'';
+const aim=()=>mode==='words'?(wdone?null:WORDS[wi][1].split(' ')[wk]):mode==='rush'?rush&&rush.t:goal;
+const bag=a=>a[Math.random()*a.length|0];
+$('tot').textContent=Object.keys(ALL).length;
+$('sets').innerHTML=Object.keys(GROUPS).map(g=>`<div><h3>${g}</h3><div class="set" style="--c:${COLOR[g]}">${GROUPS[g].split(' ').map(s=>`<button class="snd" data-s="${s}" aria-label="${sound(POSE[s]||st).n}">${s}</button>`).join('')}</div></div>`).join('');
+$('sets').onclick=e=>{const b=e.target.closest('.snd');if(!b||mode==='rush'&&rush&&rush.on)return;const s=b.dataset.s;boot();if(got.has(s)){Object.assign(st,POSE[s]);settle()}else{if(mode!=='explore')setMode('explore');setGoal(s);play(s,sound(POSE[s]));show()}};
+function score(n,lab){pts+=n;$('pts').textContent=pts;$('pts').classList.remove('bump');void $('pts').offsetWidth;$('pts').classList.add('bump');const m=$('svg').getScreenCTM(),b=$('bench').getBoundingClientRect(),d=document.createElement('div');d.className='fx';d.textContent=lab;d.style.left=m.a*300+m.e-b.left+'px';d.style.top=m.d*(210+fxN++%3*28)+m.f-b.top+'px';$('bench').append(d);setTimeout(()=>d.remove(),1400)}
+let fxN=0;
+function show(){const r=sound(st);$('ipa').textContent=r.s;$('nm').textContent=r.n;$('ex').innerHTML=clue(r.s);$('tNoseT').textContent=st.nose?'nose open':'nose shut';$('tVoiceT').textContent={on:'buzz',off:'breath',puff:'puff',shut:'shut'}[st.voice];
+ board();
+ const a=mode==='explore'?goal:null;document.querySelectorAll('.snd').forEach(b=>{const s=b.dataset.s;b.classList.toggle('got',got.has(s));b.classList.toggle('now',s===r.s);b.classList.toggle('aim',s===a&&!got.has(s))});$('cnt').textContent=got.size}
+function settle(){const r=sound(st),s=r.s;const hop=route(lastQ,s);if(hop&&hop.length){used+=hop.length;trail.push(...hop.map(h=>h.s))}lastQ={...st};$('ipa').classList.remove('pop');void $('ipa').offsetWidth;$('ipa').classList.add('pop');let quiet=false;
+ if(ALL[s]&&!got.has(s)){got.add(s);score(10,'new sound +10')}
+ if(s===aim()){hintOn=false;
+  if(mode==='explore'){const best=used<=par;score(best?50:30,best?'shortest route +50':'found it +30');pickGoal()}
+  else if(mode==='words'){wk++;const w=WORDS[wi];if(wk>=w[1].split(' ').length){wdone=true;score(100,'word +100');quiet=true;sayWord()}goalUI()}
+  else if(rush&&rush.on){rush.n++;score(20,'+20');quiet=true;nextRush()}}
+ if(!quiet)play(s,r);goalUI();show()}
+function setGoal(g){goal=g;hintOn=false;lastQ={...st};used=0;trail=[sound(st).s];par=(route(st,g)||[]).length;goalUI()}
+function pickGoal(){const now=sound(st).s,d=x=>(route(st,x)||[1,1,1,1,1,1,1,1,1]).length,q=Object.keys(ALL).filter(x=>!got.has(x)&&x!==now),e=q.filter(x=>EASY.includes(x)),n=e.filter(x=>d(x)<=3);setGoal(bag(n.length?n:e.length?e:q.length?q:Object.keys(ALL).filter(x=>x!==now)))}
+function sayWord(){const w=WORDS[wi];if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w[0]);u.lang=w[2]||'en-US';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+function nextRush(){let t;do t=bag(EASY);while(t===rush.t||t===sound(st).s);rush.t=t;hintOn=false;board();play(t,sound(POSE[t]));goalUI()}
+function hintText(){const x=route(st,aim());return x&&x.length?`Switch ${x[0].f.toLowerCase()}: [${x[0].from}] becomes [${x[0].s}]`:''}
+function far(){const x=aim()&&route(st,aim());return x?`<div class="s">${x.length===1?'1 switch':x.length+' switches'} away</div>`:''}
+function goalUI(){const G=$('goal'),a=aim();const hb=`<button class="btn" data-a="hear">Hear it</button><button class="btn" data-a="hint">Hint</button>`,ht=hintOn&&a?`<div class="s">${hintText()}</div>`:'';
+ if(mode==='explore')G.innerHTML=`<div class="t">Make [${a}]</div><div class="s">${clue(a)||sound(POSE[a]).n}</div>${far()}${trail.length>1?`<div class="s" style="font-family:var(--ipa)">${trail.slice(-6).join(' › ')}</div>`:''}${ht}<div class="row">${hb}<button class="btn" data-a="skip">Skip</button></div>`;
+ else if(mode==='words'){const w=WORDS[wi],p=w[1].split(' ');G.innerHTML=`<div class="t">${wdone?'You said “'+w[0]+'”':'Say “'+w[0]+'”'}</div>${w[3]?`<div class="s">${w[3]}</div>`:''}<div class="row">${p.map((s,i)=>`<span class="slot ${i<wk?'done':i===wk?'cur':''}">${s}</span>`).join('')}</div>${ht}<div class="row">${wdone?'<button class="btn pri" data-a="next">Next word</button><button class="btn" data-a="say">Hear the word</button>':hb+'<button class="btn" data-a="next">Skip</button>'}</div>`}
+ else if(rush&&rush.on)G.innerHTML=`<div class="t">Make [${a}]</div><div class="s">${clue(a)}</div>${ht}<div class="s"><b id="clock">${rush.left}</b> seconds left, ${rush.n} made</div>${far()}<div class="row">${hb}<button class="btn" data-a="pass">Pass</button></div>`;
+ else G.innerHTML=`<div class="t">${rush?`${rush.n} sound${rush.n===1?'':'s'} in 60 seconds`:'60 seconds. How many sounds can you make?'}</div><div class="s">No labels on the dots this time.</div><button class="btn pri" data-a="go">${rush?'Play again':'Start'}</button>`}
+$('goal').onclick=e=>{const b=e.target.closest('button');if(!b)return;boot();const a=b.dataset.a,s=aim();
+ if(a==='hear')play(s,sound(POSE[s]));else if(a==='hint'){hintOn=true;goalUI();board()}
+ else if(a==='skip'){pickGoal();show()}else if(a==='say')sayWord();else if(a==='next'){wi=(wi+1)%WORDS.length;wk=0;wdone=false;hintOn=false;goalUI()}
+ else if(a==='pass')nextRush();else if(a==='go'){rush={on:1,left:60,n:0,t:null};nextRush();rush.iv=setInterval(()=>{rush.left--;const c=$('clock');if(c)c.textContent=rush.left;if(rush.left<=0){clearInterval(rush.iv);rush.on=0;rush.t=null;hintOn=false;goalUI()}},1000)}};
+function setMode(m){if(rush&&rush.on){clearInterval(rush.iv)}rush=null;mode=m;hintOn=false;ghosts();document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));goalUI();show()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+/* ---------- go ---------- */
+Object.assign(st,POSE.b);got.add('b');setGoal('p');show();let last=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const T=target(),k=still?1:1-Math.exp(-dt*16);for(const i in T)P[i]+=(T[i]-P[i])*k;const key=S.lip[st.lip].p?'ly':{tip:'ty',blade:'wy',body:'by'}[st.h],m=sound(st).m,sav={...P};if(!still&&!drag){if(m==='R'){if(st.h==='body'&&key==='by')P.vel+=.1+.1*Math.sin(now/28);else P[key]+=6+6*Math.sin(now/28)}else if(m==='F')P[key]+=now%900<90?0:34;else if(m==='A')P[key]+=now%1100<450?0:17}draw(now);Object.assign(P,sav);if(!still)breathe(dt);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+}
+</script><script src="audio.js" charset="utf-8" async></script></body></html>
