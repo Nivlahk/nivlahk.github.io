@@ -561,8 +561,14 @@ Object.assign(DATA.marks, {
   '̪': { place: 'dental', desc: 'dental (moves the sound to the dental column)' },
   '̯': { pen: [PEN(5, ...RING(50, 50, 9))], desc: 'non-syllabic' },
   '̊': { ids: [20], desc: 'voiceless' },
-  '‿': { link: 1, desc: 'linking (no break between words)' }
+  '‿': { link: 1, desc: 'linking (no break between words)' },
+  // syllable phonation, carried by the separator like tone
+  'ˀ': { part: 1, rad: 'airstream:glottalized ingressive', desc: 'glottalized' },
+  '̰': { part: 1, rad: 'airstream:glottalized ingressive', dash: 1, desc: 'creaky voice' }
 });
+// tone written as accents on the vowel; it belongs to the syllable, so it
+// goes to the separator that closes that syllable
+const ACCENT = { '́': [5], '̋': [5], '̀': [1], '̏': [1], '̄': [3], '̂': [5, 1], '̌': [3, 5], '᷄': [3, 5], '᷅': [1, 3], '᷆': [3, 1], '᷇': [5, 3] };
 // tone letters and Chao numerals, read as runs
 const TONE_LV = { '˥': 5, '˦': 4, '˧': 3, '˨': 2, '˩': 1, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
 function toneKey(lv){
@@ -857,7 +863,7 @@ function tokenize(str){
   const cps = expandCps(str, keep);
   const sp = Object.keys(SCRIPT.special).map(k => [...k]).sort((a,b) => b.length - a.length);
   const segs = [];
-  const sepSeg = () => { const L = segs[segs.length - 1]; if (L && L.sep) return L; const s = { sep: true, parts: [] }; segs.push(s); return s; };
+  const sepSeg = () => { const L = segs[segs.length - 1]; if (L && L.sep) return L; const s = { sep: true, parts: [], lv: [] }; segs.push(s); return s; };
   const rebuild = g => { g.strokes = dedupe((g.place && g.base ? placeGlyph(g.base, g.place) : g.own).concat(g.extra)); };
   for (let i = 0; i < cps.length; ){
     const ch = cps[i];
@@ -868,9 +874,23 @@ function tokenize(str){
       const g = { own: SCRIPT.special[key].slice(), extra: [], ch: key }; rebuild(g); segs.push(g);
       i += hit.length; continue;
     }
-    if (TONE_LV[ch]){
-      const lv = []; while (TONE_LV[cps[i]]) lv.push(TONE_LV[cps[i++]]);
-      sepSeg().parts.push(toneKey(lv)); continue;
+    if (TONE_LV[ch] || ch === 'ˀ'){
+      const lv = []; let gl = false;
+      while (TONE_LV[cps[i]] || cps[i] === 'ˀ'){ if (cps[i] === 'ˀ') gl = true; else lv.push(TONE_LV[cps[i]]); i++; }
+      let k = segs.length - 1; while (k >= 0 && segs[k].len) k--;
+      const g = k >= 0 && segs[k].own ? segs[k] : null;
+      if (g){ if (lv.length) g.toneLv = (g.toneLv || []).concat(lv); if (gl) g.glott = 1; }
+      else { const s = sepSeg(); s.lv.push(...lv); if (gl && !s.parts.includes('ˀ')) s.parts.push('ˀ'); }
+      continue;
+    }
+    if (ACCENT[ch] || ch === '̰'){
+      i++;
+      for (let k = segs.length - 1; k >= 0; k--){
+        const g = segs[k]; if (!g.own) continue;
+        if (ch === '̰') g.creak = 1; else g.toneLv = (g.toneLv || []).concat(ACCENT[ch]);
+        g.ch += ch; break;
+      }
+      continue;
     }
     const mk = DATA.marks[ch];
     if (mk){
@@ -896,10 +916,35 @@ function tokenize(str){
     else if (ch.trim()) segs.push({ unknown: ch });
     i++;
   }
+  // Tone, creaky and glottalized belong to a syllable, and a separator carries
+  // the syllable AFTER it (4han2guo). Find where the marked syllable starts and
+  // put them on the separator there. Onset: everything back to a word break or
+  // separator; between vowels, only the last consonant.
+  const typeOf = g => { const c = g.base || [...g.ch][0]; return DATA.symbols[c] ? DATA.symbols[c].type : null; };
+  const isV = s => !!(s && s.own && typeOf(s) === 'V'), isC = s => !!(s && s.own && typeOf(s) === 'C');
+  for (let i = 0; i < segs.length; i++){
+    const g = segs[i];
+    if (!g.own || !(g.toneLv || g.creak || g.glott)) continue;
+    let v = i; while (v >= 0 && !isV(segs[v]) && (segs[v].own || segs[v].len)) v--;
+    if (!isV(segs[v])) v = i;
+    let s0 = v; while (s0 > 0 && (segs[s0 - 1].len || (isV(segs[s0 - 1]) && !segs[s0 - 1].toneLv && !segs[s0 - 1].creak))) s0--;
+    let c = s0; while (c > 0 && isC(segs[c - 1])) c--;
+    const afterVowel = c > 0 && (isV(segs[c - 1]) || segs[c - 1].len);
+    const at = afterVowel && c < s0 ? s0 - 1 : c;
+    let sep = at > 0 && segs[at - 1].sep ? segs[at - 1] : null;
+    if (!sep){ sep = { sep: true, parts: [], lv: [] }; segs.splice(at, 0, sep); i++; }
+    if (g.toneLv) sep.lv.push(...g.toneLv);
+    if (g.creak && !sep.parts.includes('̰')) sep.parts.push('̰');
+    if (g.glott && !sep.parts.includes('ˀ')) sep.parts.push('ˀ');
+  }
+  const partStrokes = p => { const m = DATA.marks[p];
+    if (m && m.rad) return (SCRIPT.rad[m.rad] || []).map(s => m.dash ? Object.assign({}, s, { dash: 1 }) : s);
+    return SCRIPT.rad['mark:' + p] || []; };
   for (const s of segs) if (s.sep){
-    s.strokes = dedupe([...(SCRIPT.rad['mark:.'] || []), ...s.parts.flatMap(p => SCRIPT.rad['mark:' + p] || [])]);
-    s.wide = s.parts.length > 0;
-    s.label = s.parts.length ? s.parts.join('') : '.';
+    const parts = s.lv.length ? [...s.parts, toneKey(s.lv)] : s.parts;
+    s.strokes = dedupe([...(SCRIPT.rad['mark:.'] || []), ...parts.flatMap(partStrokes)]);
+    s.wide = parts.length > 0;
+    s.label = parts.length ? parts.join('') : '.';
   }
   return segs;
 }
@@ -1360,6 +1405,7 @@ async function buildFont(){
     if ([...ch].length === 1 && gid[ch] === undefined) add(ch, ADV, glyphPath(ot, SCRIPT.special[ch], 0));
   for (const [ch, m] of Object.entries(DATA.marks)){
     if (gid[ch] !== undefined) continue;
+    if (m.part && m.rad){ if ([...ch].length === 1) add(ch, 0, new ot.Path()); continue; }
     if (m.part){ if ([...ch].length === 1) add(ch, ADV, glyphPath(ot, [...(SCRIPT.rad['mark:.'] || []), ...(SCRIPT.rad['mark:' + ch] || [])], 0)); continue; }
     if (m.rad){ add(ch, 0, glyphPath(ot, SCRIPT.rad[m.rad] || [], -112)); continue; }
     if (m.sep) add(ch, Math.round(36 * K), glyphPath(ot, SCRIPT.rad['mark:' + ch] || [], -36));     // the dot's column, cropped like the Slate
