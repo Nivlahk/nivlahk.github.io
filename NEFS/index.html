@@ -552,11 +552,15 @@ Object.assign(DATA.marks, {
   '˨˧':  { part: 1, pen: [PEN(13, [10, 92], [90, 66])], desc: 'low rising tone' },
   '↓':   { part: 1, pen: [PEN(11, [50, 64], [50, 94]), PEN(11, [37, 81], [50, 94], [63, 81])], desc: 'downstep' },
   'ꜜ':   { part: 1, alias: '↓', desc: 'downstep' },
+  '↗':   { part: 1, pen: [PEN(11, [60, 40], [90, 10]), PEN(11, [72, 10], [90, 10], [90, 28])], desc: 'global rise' },
+  '↘':   { part: 1, pen: [PEN(11, [60, 60], [90, 90]), PEN(11, [72, 90], [90, 90], [90, 72])], desc: 'global fall' },
   '|':   { part: 1, pen: [PEN(11, ...RING(50, 50, 36))], desc: 'minor (foot) group' },
   '‖':   { part: 1, pen: [PEN(13, [6, 28], [94, 28]), PEN(13, [6, 72], [94, 72])], desc: 'major (intonation) group' },
   // dashed secondary articulations
   'ʲ': { rad: 'place:palatal', desc: 'palatalized' },
   'ᶣ': { rad: ['place:bilabial', 'place:palatal'], desc: 'labio-palatalized' },
+  '̬': { sub: ['voicing', 'voiced'], from: ['voiceless'], desc: 'voiced (drops the voiceless stroke)' },
+  '̼': { sub: ['place', 'bilabial'], from: ['alveolar', 'dental'], addRad: 'articulator:apical', desc: 'linguolabial (lip place, tongue tip)' },
   '̙': { rad: 'tenseness:lax', solid: 1, desc: 'retracted tongue root (lax stroke)' },
   '̘': { ignore: 1, desc: 'advanced tongue root (unmarked)' },
   'ʷ': { rad: 'place:bilabial', desc: 'labialized' },
@@ -606,12 +610,6 @@ for (const [ch, place, ids, desc, extra] of [
   if (extra) comp.splice(2, 0, extra);
   DATA.symbols[ch] = { type: 'C', desc, comp, ids: [...new Set(comp.flatMap(c => c.ids))] };
 }
-// ʆ ʓ: post-alveolar + palatal fricatives (distinct from ɕ ʑ = alveolar + palatal)
-for (const [ch, voice, desc] of [['ʆ', 'voiceless', 'voiceless palatalized post-alveolar fricative'], ['ʓ', 'voiced', 'voiced palatalized post-alveolar fricative']]){
-  const comp = [{ cat: 'place', val: 'post-alveolar', ids: [12] }, { cat: 'place', val: 'palatal', ids: [7] },
-                { cat: 'manner', val: 'fricative', ids: [11] }, { cat: 'voicing', val: voice, ids: voice === 'voiceless' ? [20] : [] }];
-  DATA.symbols[ch] = { type: 'C', desc, comp, ids: [...new Set(comp.flatMap(c => c.ids))] };
-}
 // retroflex implosive: ɖ with the implosive airstream
 DATA.symbols['ᶑ'] = { type: 'C', desc: 'voiced retroflex implosive',
   comp: DATA.symbols['ɖ'].comp.concat([{ cat: 'airstream', val: 'glottalized ingressive', ids: [9, 20] }]) };
@@ -634,7 +632,7 @@ function toneKey(lv){
 // letters with no featural glyph of their own, spelled out
 const ALIAS = { 'ɫ': 'l̴', 'ʦ': 'ts', 'ʧ': 'tʃ', 'ʤ': 'dʒ',
   // Sinological / old letters, mapped to official IPA (as in NEFS)
-  'ȵ': 'ɲ̟', 'ȶ': 'c̟', 'ȴ': 'ʎ̟',
+  'ȵ': 'ɲ̟', 'ȶ': 'c̟', 'ȴ': 'ʎ̟', 'ʆ': 'ʃʲ', 'ʓ': 'ʒʲ',
   // unspecified rhotic
   'R': 'r' };
 const MARK_SLOTS = Object.entries(DATA.marks).filter(([ch, m]) => (m.ids || m.pen) && !m.ignore)
@@ -987,6 +985,7 @@ function tokenize(str){
       // sibilants under ◌̪ keep their own place and add the dental stroke (s̪ ≠ s, s̪ ≠ θ)
       if (mk.except && mk.except.includes(g.base)) g.extra.push(...(SCRIPT.rad[mk.sub[0] + ':' + mk.sub[1]] || []));
       else { g.sub = mk.sub; g.subFrom = mk.from || null; }
+      if (mk.addRad) g.extra.push(...(SCRIPT.rad[mk.addRad] || []));
     }
     else if (mk.shift) g.shift = (g.shift || 0) + mk.shift;
     else if (mk.syl) g.syl = 1;
