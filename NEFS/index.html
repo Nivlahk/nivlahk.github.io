@@ -540,13 +540,16 @@ Object.assign(DATA.marks, {
   // separator parts
   'ˈ':   { part: 1, pen: [PEN(13, [50, 6], [50, 32])], desc: 'primary stress' },
   'ˌ':   { part: 1, pen: [PEN(13, [50, 68], [50, 94])], desc: 'secondary stress' },
-  '˥':   { part: 1, pen: [PEN(13, [6, 8], [94, 8])], desc: 'high tone' },
+  '˥':   { part: 1, pen: [PEN(13, [6, 8], [94, 8]), PEN(13, [6, 28], [94, 28])], desc: 'extra-high tone' },
+  '˦':   { part: 1, pen: [PEN(13, [6, 8], [94, 8])], desc: 'high tone' },
   '˧':   { part: 1, pen: [PEN(13, [6, 92], [94, 92])], desc: 'mid tone' },
-  '˩':   { part: 1, pen: [PEN(13, [8, 8], [8, 92], [94, 92])], desc: 'low tone' },
+  '˨':   { part: 1, pen: [PEN(13, [8, 8], [8, 92], [94, 92])], desc: 'low tone' },
+  '˩':   { part: 1, pen: [PEN(13, [6, 72], [94, 72]), PEN(13, [6, 92], [94, 92])], desc: 'extra-low tone' },
   '˧˥':  { part: 1, pen: [PEN(13, [10, 34], [90, 8])], desc: 'rising tone' },
   '˥˩':  { part: 1, pen: [PEN(13, [10, 8], [90, 34])], desc: 'falling tone' },
   '˨˩˦': { part: 1, pen: [PEN(13, [6, 6], [50, 96], [94, 6])], desc: 'dipping tone' },
   '˨˦˨': { part: 1, pen: [PEN(13, [6, 94], [50, 4], [94, 94])], desc: 'peaking tone' },
+  '˨˧':  { part: 1, pen: [PEN(13, [10, 92], [90, 66])], desc: 'low rising tone' },
   '|':   { part: 1, pen: [PEN(11, ...RING(50, 50, 36))], desc: 'minor (foot) group' },
   '‖':   { part: 1, pen: [PEN(13, [6, 28], [94, 28]), PEN(13, [6, 72], [94, 72])], desc: 'major (intonation) group' },
   // dashed secondary articulations
@@ -558,27 +561,47 @@ Object.assign(DATA.marks, {
   'ʱ': { rad: 'voicing:voiceless', desc: 'breathy voice' },
   '̤': { rad: 'voicing:voiceless', desc: 'breathy voice' },
   // other modifiers
-  '̪': { place: 'dental', desc: 'dental (moves the sound to the dental column)' },
+  '̪': { sub: ['place', 'dental'], desc: 'dental (moves the sound to the dental column)' },
   '̯': { pen: [PEN(5, ...RING(50, 50, 9))], desc: 'non-syllabic' },
   '̊': { ids: [20], desc: 'voiceless' },
   '‿': { link: 1, desc: 'linking (no break between words)' },
+  // airstream and phonation
+  'ʼ': { pen: [PEN(7, [102, 8.75], [102, 91.25])], desc: 'ejective' },
+  '͈': { pen: [PEN(7, [-2, 8.75], [-2, 91.25])], desc: 'fortis (tense)' },
+  '̈': { sub: ['backness', 'central'], desc: 'centralized (moves the vowel to the central column)' },
   // syllable phonation, carried by the separator like tone
   'ˀ': { part: 1, rad: 'airstream:glottalized ingressive', desc: 'glottalized' },
   '̰': { part: 1, rad: 'airstream:glottalized ingressive', dash: 1, desc: 'creaky voice' }
 });
 // tone written as accents on the vowel; it belongs to the syllable, so it
 // goes to the separator that closes that syllable
-const ACCENT = { '́': [5], '̋': [5], '̀': [1], '̏': [1], '̄': [3], '̂': [5, 1], '̌': [3, 5], '᷄': [3, 5], '᷅': [1, 3], '᷆': [3, 1], '᷇': [5, 3] };
+const ACCENT = { '̋': [5], '́': [4], '̄': [3], '̀': [2], '̏': [1], '̂': [5, 1], '̌': [1, 5], '᷄': [3, 5], '᷅': [1, 3], '᷆': [3, 1], '᷇': [5, 3] };
+// prenasalization: superscript nasal before a consonant (ᵐb ⁿd ᵑɡ); before a click it makes a nasal click
+const PRENASAL = new Set(['ᵐ', 'ⁿ', 'ᵑ', 'ᶬ', 'ᶮ', 'ᶯ', 'ᶰ']);
+// clicks: front closure (place) + back closure (velar line) + ingressive line
+for (const [ch, place, ids, desc, extra] of [
+  ['ʘ', 'bilabial', [4, 22], 'bilabial click'], ['ǀ', 'dental', [5], 'dental click'],
+  ['ǃ', 'post-alveolar', [12], 'post-alveolar click'], ['ǂ', 'palatal', [7], 'palatal click'],
+  ['ǁ', 'alveolar', [14], 'alveolar lateral click', { cat: 'lateral', val: 'lateral', ids: [23] }]]){
+  const comp = [{ cat: 'place', val: place, ids }, { cat: 'manner', val: 'plosive', ids: [] },
+                { cat: 'airstream', val: 'velaric ingressive', ids: [8, 9] }, { cat: 'voicing', val: 'voiceless', ids: [] }];
+  if (extra) comp.splice(2, 0, extra);
+  DATA.symbols[ch] = { type: 'C', desc, comp, ids: [...new Set(comp.flatMap(c => c.ids))] };
+}
 // tone letters and Chao numerals, read as runs
 const TONE_LV = { '˥': 5, '˦': 4, '˧': 3, '˨': 2, '˩': 1, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
 function toneKey(lv){
   const a = lv.filter((v, i) => i === 0 || v !== lv[i - 1]);
-  const level = v => v >= 4 ? '˥' : v === 3 ? '˧' : '˩';
-  if (a.length === 1) return level(a[0]);
+  const LEVEL = { 5: '˥', 4: '˦', 3: '˧', 2: '˨', 1: '˩' };
+  if (a.length === 1) return LEVEL[a[0]];
   const first = a[0], last = a[a.length - 1], inner = a.slice(1, -1);
   if (inner.length && Math.min(...inner) < first && Math.min(...inner) < last) return '˨˩˦';
   if (inner.length && Math.max(...inner) > first && Math.max(...inner) > last) return '˨˦˨';
-  return last > first ? '˧˥' : '˥˩';
+  // one-step glides at the top or bottom of the range count as level (Thai 45, Cantonese 21)
+  if (Math.abs(last - first) === 1 && Math.min(first, last) >= 4) return '˦';
+  if (Math.abs(last - first) === 1 && Math.max(first, last) <= 2) return '˩';
+  if (last > first) return last <= 3 ? '˨˧' : '˧˥';
+  return '˥˩';
 }
 // letters with no featural glyph of their own, spelled out
 const ALIAS = { 'ɫ': 'l̴', 'ʦ': 'ts', 'ʧ': 'tʃ', 'ʤ': 'dʒ' };
@@ -784,10 +807,10 @@ function renderInventory(){
 }
 /* where each sound sits on the IPA chart, read from its features */
 const featsOf = ch => { const f = {}; for (const c of DATA.symbols[ch].comp) (f[c.cat] = f[c.cat] || []).push(c.val); return f; };
-const CONS_ROWS = ['Plosive','Implosive','Nasal','Trill','Flap','Lateral flap','Fricative','Lateral fricative','Approximant','Lateral approximant'];
+const CONS_ROWS = ['Plosive','Implosive','Click','Nasal','Trill','Flap','Lateral flap','Fricative','Lateral fricative','Approximant','Lateral approximant'];
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 function consRow(f){
-  if (f.airstream) return 'Implosive';
+  if (f.airstream) return f.airstream[0] === 'velaric ingressive' ? 'Click' : 'Implosive';
   return (f.lateral ? 'Lateral ' + f.manner[0] : cap(f.manner[0]));
 }
 // order inside a cell: voiceless before voiced, plain before apical, tense before lax, unrounded before rounded
@@ -811,6 +834,7 @@ function chartsHTML(clashSet){
   const colKey = (type, c) => (type === 'C' ? 'place:' : 'backness:') + c;
   const rowKey = (type, r) => type === 'V' ? 'height:' + r.toLowerCase()
     : r === 'Implosive' ? 'airstream:glottalized ingressive'
+    : r === 'Click' ? 'airstream:velaric ingressive'
     : r.startsWith('Lateral') ? 'lateral:lateral' : 'manner:' + r.toLowerCase();
   const table = (cls, type, rows, cols) => {
     rows = rows.filter(r => grid[type + '|' + r]);
@@ -851,11 +875,11 @@ function expandCps(str, keep){
   }
   return out;
 }
-function placeGlyph(ch, place){
+function subGlyph(ch, sub){
   const sym = DATA.symbols[ch];
-  if (!sym || !sym.comp.some(c => c.cat === 'place')) return glyphOf(ch);
+  if (!sym || !sym.comp.some(c => c.cat === sub[0])) return glyphOf(ch);
   const out = [];
-  for (const c of sym.comp) out.push(...(SCRIPT.rad[c.cat === 'place' ? 'place:' + place : c.cat + ':' + c.val] || []));
+  for (const c of sym.comp) out.push(...(SCRIPT.rad[c.cat === sub[0] ? sub[0] + ':' + sub[1] : c.cat + ':' + c.val] || []));
   return dedupe(out);
 }
 function tokenize(str){
@@ -864,7 +888,16 @@ function tokenize(str){
   const sp = Object.keys(SCRIPT.special).map(k => [...k]).sort((a,b) => b.length - a.length);
   const segs = [];
   const sepSeg = () => { const L = segs[segs.length - 1]; if (L && L.sep) return L; const s = { sep: true, parts: [], lv: [] }; segs.push(s); return s; };
-  const rebuild = g => { g.strokes = dedupe((g.place && g.base ? placeGlyph(g.base, g.place) : g.own).concat(g.extra)); };
+  const rebuild = g => {
+    let base = g.own;
+    if (g.sub && g.base) base = subGlyph(g.base, g.sub);
+    if (g.join) base = base.concat(g.join);
+    g.strokes = dedupe(base.concat(g.extra));
+  };
+  const typeC = ch => DATA.symbols[ch] && DATA.symbols[ch].type === 'C';
+  const mannerOf = ch => (DATA.symbols[ch].comp.find(c => c.cat === 'manner') || {}).val;
+  const placeOf = ch => (DATA.symbols[ch].comp.find(c => c.cat === 'place') || {}).val;
+  let prenasal = false;
   for (let i = 0; i < cps.length; ){
     const ch = cps[i];
     if (ch === ' '){ segs.push({ wb: true }); i++; continue; }
@@ -882,6 +915,17 @@ function tokenize(str){
       if (g){ if (lv.length) g.toneLv = (g.toneLv || []).concat(lv); if (gl) g.glott = 1; }
       else { const s = sepSeg(); s.lv.push(...lv); if (gl && !s.parts.includes('ˀ')) s.parts.push('ˀ'); }
       continue;
+    }
+    if (PRENASAL.has(ch) && DATA.symbols[cps[i + 1]]){ prenasal = ch; i++; continue; }
+    if (ch === '͡' || ch === '͜'){
+      // a tie between two stops or nasals at different places is one double-articulated sound (k͡p, ŋ͡m);
+      // anything else (affricates t͡ʃ) keeps drawing as two glyphs
+      const g = segs[segs.length - 1], nx = cps[i + 1];
+      if (g && g.base && typeC(g.base) && typeC(nx) && ['plosive', 'nasal'].includes(mannerOf(g.base)) &&
+          mannerOf(nx) === mannerOf(g.base) && placeOf(nx) !== placeOf(g.base)){
+        g.join = (g.join || []).concat(glyphOf(nx)); g.ch += ch + nx; rebuild(g); i += 2; continue;
+      }
+      i++; continue;
     }
     if (ACCENT[ch] || ch === '̰'){
       i++;
@@ -902,8 +946,9 @@ function tokenize(str){
       if (mk.part){ const s = sepSeg(); if (!s.parts.includes(ch)) s.parts.push(ch); continue; }
       for (let k = segs.length - 1; k >= 0; k--){
         const g = segs[k];
+        if (g.wb) break;
         if (!g.own) continue;
-        if (mk.place) g.place = mk.place;
+        if (mk.sub) g.sub = mk.sub;
         else if (mk.rad) g.extra.push(...(SCRIPT.rad[mk.rad] || []).map(s => Object.assign({}, s, { dash: 1 })));
         else if (mk.ids || mk.pen) g.extra.push(...(SCRIPT.rad['mark:' + ch] || []));
         if (mk.texture) g.texture = mk.texture;
@@ -912,7 +957,15 @@ function tokenize(str){
       }
       continue;
     }
-    if (DATA.symbols[ch]){ const g = { own: glyphOf(ch).slice(), base: SCRIPT.special[ch] ? null : ch, extra: [], ch }; rebuild(g); segs.push(g); }
+    if (DATA.symbols[ch]){
+      const g = { own: glyphOf(ch).slice(), base: SCRIPT.special[ch] ? null : ch, extra: [], ch };
+      if (prenasal){
+        const click = DATA.symbols[ch].comp.some(c => c.val === 'velaric ingressive');
+        g.extra.push(...(SCRIPT.rad['manner:nasal'] || []).map(s => click ? s : Object.assign({}, s, { dash: 1 })));
+        g.ch = prenasal + ch; prenasal = false;
+      }
+      rebuild(g); segs.push(g);
+    }
     else if (ch.trim()) segs.push({ unknown: ch });
     i++;
   }
