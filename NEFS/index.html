@@ -550,10 +550,15 @@ Object.assign(DATA.marks, {
   '˨˩˦': { part: 1, pen: [PEN(13, [6, 6], [50, 96], [94, 6])], desc: 'dipping tone' },
   '˨˦˨': { part: 1, pen: [PEN(13, [6, 94], [50, 4], [94, 94])], desc: 'peaking tone' },
   '˨˧':  { part: 1, pen: [PEN(13, [10, 92], [90, 66])], desc: 'low rising tone' },
+  '↓':   { part: 1, pen: [PEN(11, [50, 64], [50, 94]), PEN(11, [37, 81], [50, 94], [63, 81])], desc: 'downstep' },
+  'ꜜ':   { part: 1, alias: '↓', desc: 'downstep' },
   '|':   { part: 1, pen: [PEN(11, ...RING(50, 50, 36))], desc: 'minor (foot) group' },
   '‖':   { part: 1, pen: [PEN(13, [6, 28], [94, 28]), PEN(13, [6, 72], [94, 72])], desc: 'major (intonation) group' },
   // dashed secondary articulations
   'ʲ': { rad: 'place:palatal', desc: 'palatalized' },
+  'ᶣ': { rad: ['place:bilabial', 'place:palatal'], desc: 'labio-palatalized' },
+  '̙': { rad: 'tenseness:lax', solid: 1, desc: 'retracted tongue root (lax stroke)' },
+  '̘': { ignore: 1, desc: 'advanced tongue root (unmarked)' },
   'ʷ': { rad: 'place:bilabial', desc: 'labialized' },
   'ˠ': { rad: 'place:velar', desc: 'velarized' },
   '̴': { rad: 'place:velar', desc: 'velarized' },
@@ -561,18 +566,20 @@ Object.assign(DATA.marks, {
   'ʱ': { rad: 'voicing:voiceless', desc: 'breathy voice' },
   '̤': { rad: 'voicing:voiceless', desc: 'breathy voice' },
   // other modifiers
-  '̪': { sub: ['place', 'dental'], desc: 'dental (moves the sound to the dental column)' },
+  '̪': { sub: ['place', 'dental'], except: ['s', 'z', 'ʃ', 'ʒ', 'ʂ', 'ʐ', 'ɕ', 'ʑ'], desc: 'dental (moves the sound to the dental column)' },
   '̯': { pen: [PEN(5, ...RING(50, 50, 9))], desc: 'non-syllabic' },
   '̊': { ids: [20], desc: 'voiceless' },
+  '͉': { lenis: 1, desc: 'weak / lenis (thin voiceless stroke)' },
   // syllabicity and lip compression are already carried by the structure / not distinctive: ignored
   '̩': { syl: 1, desc: 'syllabic (a separator goes around it)' },
   '̍': { syl: 1, desc: 'syllabic (a separator goes around it)' },
   '̠': { sub: ['place', 'post-alveolar'], from: ['alveolar', 'dental'], desc: 'retracted (alveolar moves to post-alveolar)' },
   '̺': { rad: 'articulator:apical', solid: 1, desc: 'apical' },
   // fine phonetic detail Tessera does not draw
-  '̻': { ignore: 1, desc: 'laminal' }, '̟': { ignore: 1, desc: 'advanced' }, '̞': { ignore: 1, desc: 'lowered' },
-  '̝': { ignore: 1, desc: 'raised' }, '̹': { ignore: 1, desc: 'more rounded' }, '̜': { ignore: 1, desc: 'less rounded' },
-  '̆': { ignore: 1, desc: 'extra-short' }, 'ˑ': { ignore: 1, desc: 'half-long' }, '͇': { ignore: 1, desc: 'alveolar' },
+  '̻': { rad: 'articulator:laminal', solid: 1, desc: 'laminal' },
+  '͓': { rad: 'manner:fricative', solid: 1, desc: 'frictionalized' }, '̟': { ignore: 1, desc: 'advanced' }, '̞': { shift: 1, desc: 'lowered (vowel: both heights; fricative becomes approximant)' },
+  '̝': { shift: -1, desc: 'raised (vowel: both heights; adds friction to a consonant)' }, '̹': { ignore: 1, desc: 'more rounded' }, '̜': { ignore: 1, desc: 'less rounded' },
+  '̆': { ignore: 1, desc: 'extra-short' }, 'ˑ': { length: 'half', desc: 'half-long (colon on its side)' }, '͇': { ignore: 1, desc: 'alveolar' },
   '̽': { ignore: 1, desc: 'mid-centralized' },
   'ᵝ': { ignore: 1, desc: 'compressed lips (not drawn)' },
   '‿': { link: 1, desc: 'linking (no break between words)' },
@@ -581,8 +588,8 @@ Object.assign(DATA.marks, {
   '͈': { pen: [PEN(7, [-2, 8.75], [-2, 91.25])], desc: 'fortis (tense)' },
   '̈': { sub: ['backness', 'central'], desc: 'centralized (moves the vowel to the central column)' },
   // syllable phonation, carried by the separator like tone
-  'ˀ': { part: 1, rad: 'airstream:glottalized ingressive', desc: 'glottalized' },
-  '̰': { part: 1, rad: 'airstream:glottalized ingressive', dash: 1, desc: 'creaky voice' }
+  'ˀ': { part: 1, ids: [20], desc: 'glottalized' },
+  '̰': { part: 1, of: 'ˀ', dash: 1, desc: 'creaky voice (dashed glottalized)' }
 });
 // tone written as accents on the vowel; it belongs to the syllable, so it
 // goes to the separator that closes that syllable
@@ -599,6 +606,16 @@ for (const [ch, place, ids, desc, extra] of [
   if (extra) comp.splice(2, 0, extra);
   DATA.symbols[ch] = { type: 'C', desc, comp, ids: [...new Set(comp.flatMap(c => c.ids))] };
 }
+// ʆ ʓ: post-alveolar + palatal fricatives (distinct from ɕ ʑ = alveolar + palatal)
+for (const [ch, voice, desc] of [['ʆ', 'voiceless', 'voiceless palatalized post-alveolar fricative'], ['ʓ', 'voiced', 'voiced palatalized post-alveolar fricative']]){
+  const comp = [{ cat: 'place', val: 'post-alveolar', ids: [12] }, { cat: 'place', val: 'palatal', ids: [7] },
+                { cat: 'manner', val: 'fricative', ids: [11] }, { cat: 'voicing', val: voice, ids: voice === 'voiceless' ? [20] : [] }];
+  DATA.symbols[ch] = { type: 'C', desc, comp, ids: [...new Set(comp.flatMap(c => c.ids))] };
+}
+// retroflex implosive: ɖ with the implosive airstream
+DATA.symbols['ᶑ'] = { type: 'C', desc: 'voiced retroflex implosive',
+  comp: DATA.symbols['ɖ'].comp.concat([{ cat: 'airstream', val: 'glottalized ingressive', ids: [9, 20] }]) };
+DATA.symbols['ᶑ'].ids = [...new Set(DATA.symbols['ᶑ'].comp.flatMap(c => c.ids))];
 // tone letters and Chao numerals, read as runs
 const TONE_LV = { '˥': 5, '˦': 4, '˧': 3, '˨': 2, '˩': 1, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
 function toneKey(lv){
@@ -654,6 +671,12 @@ for (const t of ['C','V']) for (const sl of SLOTS[t]) for (const v of sl.values)
 // a slot key can appear for both C and V (none do today) — first wins, sounds merged
 const DEFAULT_RAD = {};
 for (const k in VALUE_BY_KEY) DEFAULT_RAD[k] = VALUE_BY_KEY[k].dflt.map(id => ({ k: 's', id: String(id) }));
+(function addLaminal(){   // laminal: the articulator slot's second value (half of the apical bar)
+  const sl = SLOTS.C.find(s => s.cat === 'articulator'); if (!sl) return;
+  const v = { val: 'laminal', key: 'articulator:laminal', sounds: [], dflt: [] };
+  sl.values.push(v); VALUE_BY_KEY[v.key] = Object.assign({ slot: sl }, v);
+  DEFAULT_RAD[v.key] = [{ k: 'p', w: 15.62, p: [[86.88, 50], [86.88, 91.25]] }];
+})();
 for (const m of MARK_SLOTS){ const d = DATA.marks[m.ch]; DEFAULT_RAD[m.key] = d.pen ? clone(d.pen) : d.ids.map(id => ({ k: 's', id: String(id) })); }
 
 /* ======================================================================
@@ -904,6 +927,31 @@ function offsetStroke(s){
   const d = w * 1.15;
   return { k: 'p', w: w * 0.85, p: pts.map(([x, y]) => [Math.round((x + nx * d) * 100) / 100, Math.round((y + ny * d) * 100) / 100]), dash: 1 };
 }
+const HEIGHTS = ['close', 'close-mid', 'open-mid', 'open'];
+// voiced obstruents with a voiceless mark are lenis (b̥ vs p): thin voiceless stroke
+const isLenisTarget = ch => { const s = DATA.symbols[ch]; if (!s || s.type !== 'C') return false;
+  const f = Object.fromEntries(s.comp.map(c => [c.cat, c.val]));
+  return f.voicing === 'voiced' && ['plosive', 'fricative'].includes(f.manner) && !f.airstream; };
+const THIN_VOICELESS = { k: 'p', w: 5, p: [[53.75, 10.62], [89.38, 46.25]] };
+function compGlyph(ch, xf){
+  const sym = DATA.symbols[ch]; if (!sym) return glyphOf(ch);
+  const comps = xf(sym.comp.map(c => ({ cat: c.cat, val: c.val })), sym);
+  if (!comps) return glyphOf(ch);
+  return dedupe(comps.flatMap(c => SCRIPT.rad[c.cat + ':' + c.val] || []));
+}
+function shiftComps(dir){
+  return (comps, sym) => {
+    if (sym.type === 'V'){   // in-between height: draw both height strokes
+      const h = comps.find(c => c.cat === 'height'); if (!h) return null;
+      const n = HEIGHTS[Math.max(0, Math.min(3, HEIGHTS.indexOf(h.val) + dir))];
+      return n === h.val ? null : comps.concat([{ cat: 'height', val: n }]);
+    }
+    const m = comps.find(c => c.cat === 'manner'); if (!m) return null;
+    if (dir > 0 && m.val === 'fricative'){ m.val = 'approximant'; return comps; }
+    if (dir < 0 && m.val !== 'fricative' && m.val !== 'plosive') return comps.concat([{ cat: 'manner', val: 'fricative' }]);
+    return null;
+  };
+}
 function subGlyph(ch, sub, from){
   const sym = DATA.symbols[ch];
   if (!sym || !sym.comp.some(c => c.cat === sub[0] && (!from || from.includes(c.val)))) return glyphOf(ch);
@@ -920,7 +968,9 @@ function tokenize(str){
   const rebuild = g => {
     let base = g.own;
     if (g.sub && g.base) base = subGlyph(g.base, g.sub, g.subFrom);
+    else if (g.shift && g.base) base = compGlyph(g.base, shiftComps(g.shift));
     if (g.join) base = base.concat(g.join);
+    if (g.lenis) base = base.filter(s => !(s.k === 's' && s.id === '20')).concat([THIN_VOICELESS]);
     const solid = new Set(base.map(strokeKey));
     // a dashed mark that repeats a stroke the sound already has (rʲ: trill already has the palatal line)
     // is drawn as a parallel line beside it instead, so it stays visible
@@ -933,9 +983,15 @@ function tokenize(str){
   const placeOf = ch => (DATA.symbols[ch].comp.find(c => c.cat === 'place') || {}).val;
   let prenasal = false; const pending = [];
   const applyMark = (g, ch, mk) => {
-    if (mk.sub){ g.sub = mk.sub; g.subFrom = mk.from || null; }
+    if (mk.sub){
+      // sibilants under ◌̪ keep their own place and add the dental stroke (s̪ ≠ s, s̪ ≠ θ)
+      if (mk.except && mk.except.includes(g.base)) g.extra.push(...(SCRIPT.rad[mk.sub[0] + ':' + mk.sub[1]] || []));
+      else { g.sub = mk.sub; g.subFrom = mk.from || null; }
+    }
+    else if (mk.shift) g.shift = (g.shift || 0) + mk.shift;
     else if (mk.syl) g.syl = 1;
-    else if (mk.rad) g.extra.push(...(SCRIPT.rad[mk.rad] || []).map(s => mk.solid ? s : Object.assign({}, s, { dash: 1 })));
+    else if (mk.lenis || ((ch === '̥' || ch === '̊') && g.base && isLenisTarget(g.base))) g.lenis = 1;
+    else if (mk.rad) g.extra.push(...[].concat(mk.rad).flatMap(r => SCRIPT.rad[r] || []).map(s => mk.solid ? s : Object.assign({}, s, { dash: 1 })));
     else if (mk.ids || mk.pen) g.extra.push(...(SCRIPT.rad['mark:' + ch] || []));
     if (mk.texture) g.texture = mk.texture;
     g.ch += ch; rebuild(g);
@@ -983,7 +1039,7 @@ function tokenize(str){
       i++;
       if (mk.ignore) continue;
       if (mk.link){ if (segs.length && segs[segs.length - 1].wb) segs.pop(); while (cps[i] === ' ') i++; continue; }
-      if (mk.length){ segs.push({ len: true }); continue; }
+      if (mk.length){ segs.push({ len: mk.length === 'half' ? 'half' : true }); continue; }
       if (mk.sep){ sepSeg(); continue; }
       if (mk.part){ const s = sepSeg(); if (!s.parts.includes(ch)) s.parts.push(ch); continue; }
       let target = null;
@@ -996,6 +1052,7 @@ function tokenize(str){
       if (target) applyMark(target, ch, mk); else pending.push(ch);
       continue;
     }
+    if (ch === 'N' && !DATA.symbols[ch]){ const g = { own: (SCRIPT.rad['manner:nasal'] || []).slice(), base: null, extra: [], ch }; rebuild(g); segs.push(g); i++; continue; }
     if (DATA.symbols[ch]){
       const g = { own: glyphOf(ch).slice(), base: SCRIPT.special[ch] ? null : ch, extra: [], ch };
       if (prenasal){
@@ -1042,7 +1099,9 @@ function tokenize(str){
     if (g.creak && !sep.parts.includes('̰')) sep.parts.push('̰');
     if (g.glott && !sep.parts.includes('ˀ')) sep.parts.push('ˀ');
   }
-  const partStrokes = p => { const m = DATA.marks[p];
+  const partStrokes = p => { let m = DATA.marks[p];
+    if (m && m.alias){ p = m.alias; m = DATA.marks[p]; }
+    if (m && m.of) return (SCRIPT.rad['mark:' + m.of] || []).map(s => m.dash ? Object.assign({}, s, { dash: 1 }) : s);
     if (m && m.rad) return (SCRIPT.rad[m.rad] || []).map(s => m.dash ? Object.assign({}, s, { dash: 1 }) : s);
     return SCRIPT.rad['mark:' + p] || []; };
   for (const s of segs) if (s.sep){
@@ -1061,6 +1120,7 @@ function renderLine(){
   const lab = t => showLabels ? `<span class="lab">${esc(t || '')}</span>` : '';
   line.innerHTML = segs.map(s => {
     if (s.wb) return '<span class="wordbreak"></span>';
+    if (s.len === 'half') return `<span class="gcell"><svg width="${glyphSize * .5}" height="${glyphSize}" viewBox="0 0 50 100" aria-hidden="true"><g fill="var(--paper)"><circle cx="13" cy="50" r="7"/><circle cx="37" cy="50" r="7"/></g></svg>${lab('ˑ')}</span>`;
     if (s.len) return `<span class="gcell"><svg width="${glyphSize * .34}" height="${glyphSize}" viewBox="0 0 34 100" aria-hidden="true"><g fill="var(--paper)"><circle cx="14" cy="38" r="7"/><circle cx="14" cy="62" r="7"/></g></svg>${lab('ː')}</span>`;
     if (s.sep && s.wide) return `<span class="gcell sepw">${glyphSVG(s.strokes, { size: glyphSize })}${lab(s.label)}</span>`;
     if (s.sep) return `<span class="gcell"><svg width="${glyphSize * .4}" height="${glyphSize}" viewBox="34 0 32 100" aria-hidden="true">${s.strokes.map(x => strokeSVG(x, 'var(--paper)')).join('')}</svg>${lab('.')}</span>`;
@@ -1073,6 +1133,7 @@ function buildLineSVG(){
   const G = 86, GAP = 6, WB = 46, pad = 24; let x = pad; const items = [];
   for (const s of segs){
     if (s.wb){ x += WB; continue; }
+    if (s.len === 'half'){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 100})" fill="#f1e9d8"><circle cx="13" cy="50" r="7"/><circle cx="37" cy="50" r="7"/></g>`); x += 50 * G / 100 + GAP; continue; }
     if (s.len){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 100})" fill="#f1e9d8"><circle cx="14" cy="38" r="7"/><circle cx="14" cy="62" r="7"/></g>`); x += 34 * G / 100 + GAP; continue; }
     if (s.sep && s.wide){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 112}) translate(6,6)">${s.strokes.map(t => strokeSVG(t, '#f1e9d8')).join('')}</g>`); x += G + GAP; continue; }
     if (s.sep){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 112}) translate(-28,6)">${s.strokes.map(t => strokeSVG(t, '#f1e9d8')).join('')}</g>`); x += 32 * G / 112 + GAP; continue; }
@@ -1510,10 +1571,16 @@ async function buildFont(){
     if ([...ch].length === 1 && gid[ch] === undefined) add(ch, ADV, glyphPath(ot, SCRIPT.special[ch], 0));
   for (const [ch, m] of Object.entries(DATA.marks)){
     if (gid[ch] !== undefined) continue;
-    if (m.part && m.rad){ if ([...ch].length === 1) add(ch, 0, new ot.Path()); continue; }
+    if (m.part && (m.rad || m.of)){ if ([...ch].length === 1) add(ch, 0, new ot.Path()); continue; }
     if (m.part){ if ([...ch].length === 1) add(ch, ADV, glyphPath(ot, [...(SCRIPT.rad['mark:.'] || []), ...(SCRIPT.rad['mark:' + ch] || [])], 0)); continue; }
-    if (m.rad){ add(ch, 0, glyphPath(ot, SCRIPT.rad[m.rad] || [], -112)); continue; }
+    if (m.rad){ add(ch, 0, glyphPath(ot, [].concat(m.rad).flatMap(r => SCRIPT.rad[r] || []), -112)); continue; }
     if (m.sep) add(ch, Math.round(36 * K), glyphPath(ot, SCRIPT.rad['mark:' + ch] || [], -36));     // the dot's column, cropped like the Slate
+    else if (m.length === 'half'){
+      const p = new ot.Path();
+      for (const cx of [13, 37]){ const c = circle([cx - 6, 50], 7).map(([x, y]) => [Math.round((x + 6) * K), Math.round((106 - y) * K - DESC)]).reverse();
+        p.moveTo(c[0][0], c[0][1]); c.slice(1).forEach(q => p.lineTo(q[0], q[1])); p.close(); }
+      add(ch, Math.round(50 * K), p);
+    }
     else if (m.length){
       const p = new ot.Path();
       for (const cy of [38, 62]){ const c = circle([14 - 6, cy], 7).map(([x, y]) => [Math.round((x + 6) * K), Math.round((106 - y) * K - DESC)]).reverse();
