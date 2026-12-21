@@ -402,7 +402,7 @@
     <button class="btn" id="bReset">Start over from Tessera</button>
   </div>
   <div class="status" id="status" role="status"></div>
-  <div class="note"><b>In the font,</b> marks like <b>ʰ</b> and <b>̃</b> overlay the sound before them, and sequence symbols like <b>tʃ</b> are ligatures, so they join in apps that support ligatures (most do). Stress bolding and the dashed "no release" style only exist on this page.</div>
+  <div class="note"><b>In the font,</b> marks like <b>ʰ</b> and <b>̃</b> overlay the sound before them, and sequence symbols like <b>tʃ</b> are ligatures, so they join in apps that support ligatures (most do). In the font, stress and tone letters draw as their own separator glyphs and ʲ ʷ ˠ ˤ ʱ draw solid; contour tones as one shape, dashed strokes and the dashed "no release" style only exist on this page.</div>
 </section>
 
 
@@ -525,8 +525,59 @@ const STROKE_NAME = {1:'Front',2:'Back',3:'Central',4:'Labiodental / open-mid',5
   11:'Fricative',12:'Retired chevron',13:'Uvular',14:'Alveolar',15:'Rhotacized',16:'Rounded',
   17:'Nasal (vowel)',18:'Nasal (cons.)',19:'Lax',20:'Voiceless',21:'Aspirated',22:'Link',
   23:'Lateral',24:'Syllable break',25:'Apical'};
-const MARK_SLOTS = Object.entries(DATA.marks).filter(([ch, m]) => m.ids && !m.ignore)
-  .map(([ch, m]) => ({ ch, key: 'mark:' + ch, desc: m.desc, sep: !!m.sep }));
+/* ----------------------------------------------------------------------
+   Syllable-level marks. The separator is a dot; stress, tone and phrase
+   marks are radicals drawn around that dot (they're "parts" of it).
+   "-ization" marks are the dashed form of an existing radical, so they
+   follow your script when you redraw that radical.
+   ---------------------------------------------------------------------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+const PEN = (w, ...p) => ({ k: 'p', w, p });
+const RING = (cx, cy, r) => Array.from({ length: 33 }, (_, k) => [
+  Math.round((cx + r * Math.cos(2 * Math.PI * k / 32)) * 100) / 100,
+  Math.round((cy + r * Math.sin(2 * Math.PI * k / 32)) * 100) / 100]);
+Object.assign(DATA.marks, {
+  // separator parts
+  'ˈ':   { part: 1, pen: [PEN(13, [50, 6], [50, 32])], desc: 'primary stress' },
+  'ˌ':   { part: 1, pen: [PEN(13, [50, 68], [50, 94])], desc: 'secondary stress' },
+  '˥':   { part: 1, pen: [PEN(13, [6, 8], [94, 8])], desc: 'high tone' },
+  '˧':   { part: 1, pen: [PEN(13, [6, 92], [94, 92])], desc: 'mid tone' },
+  '˩':   { part: 1, pen: [PEN(13, [8, 8], [8, 92], [94, 92])], desc: 'low tone' },
+  '˧˥':  { part: 1, pen: [PEN(13, [10, 34], [90, 8])], desc: 'rising tone' },
+  '˥˩':  { part: 1, pen: [PEN(13, [10, 8], [90, 34])], desc: 'falling tone' },
+  '˨˩˦': { part: 1, pen: [PEN(13, [6, 6], [50, 96], [94, 6])], desc: 'dipping tone' },
+  '˨˦˨': { part: 1, pen: [PEN(13, [6, 94], [50, 4], [94, 94])], desc: 'peaking tone' },
+  '|':   { part: 1, pen: [PEN(11, ...RING(50, 50, 36))], desc: 'minor (foot) group' },
+  '‖':   { part: 1, pen: [PEN(13, [6, 28], [94, 28]), PEN(13, [6, 72], [94, 72])], desc: 'major (intonation) group' },
+  // dashed secondary articulations
+  'ʲ': { rad: 'place:palatal', desc: 'palatalized' },
+  'ʷ': { rad: 'rounding:rounded', desc: 'labialized' },
+  'ˠ': { rad: 'place:velar', desc: 'velarized' },
+  '̴': { rad: 'place:velar', desc: 'velarized' },
+  'ˤ': { rad: 'place:pharyngeal', desc: 'pharyngealized' },
+  'ʱ': { rad: 'voicing:voiceless', desc: 'breathy voice' },
+  '̤': { rad: 'voicing:voiceless', desc: 'breathy voice' },
+  // other modifiers
+  '̪': { place: 'dental', desc: 'dental (moves the sound to the dental column)' },
+  '̯': { pen: [PEN(5, ...RING(50, 50, 9))], desc: 'non-syllabic' },
+  '̊': { ids: [20], desc: 'voiceless' },
+  '‿': { link: 1, desc: 'linking (no break between words)' }
+});
+// tone letters and Chao numerals, read as runs
+const TONE_LV = { '˥': 5, '˦': 4, '˧': 3, '˨': 2, '˩': 1, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
+function toneKey(lv){
+  const a = lv.filter((v, i) => i === 0 || v !== lv[i - 1]);
+  const level = v => v >= 4 ? '˥' : v === 3 ? '˧' : '˩';
+  if (a.length === 1) return level(a[0]);
+  const first = a[0], last = a[a.length - 1], inner = a.slice(1, -1);
+  if (inner.length && Math.min(...inner) < first && Math.min(...inner) < last) return '˨˩˦';
+  if (inner.length && Math.max(...inner) > first && Math.max(...inner) > last) return '˨˦˨';
+  return last > first ? '˧˥' : '˥˩';
+}
+// letters with no featural glyph of their own, spelled out
+const ALIAS = { 'ɫ': 'l̴', 'ʦ': 'ts', 'ʧ': 'tʃ', 'ʤ': 'dʒ' };
+const MARK_SLOTS = Object.entries(DATA.marks).filter(([ch, m]) => (m.ids || m.pen) && !m.ignore)
+  .map(([ch, m]) => ({ ch, key: 'mark:' + ch, desc: m.desc, sep: !!m.sep, part: !!m.part }));
 const COMBINING = ch => /[̀-ͯ]/.test(ch);
 const showMark = ch => COMBINING(ch) ? '◌' + ch : ch;
 
@@ -559,14 +610,13 @@ for (const t of ['C','V']) for (const sl of SLOTS[t]) for (const v of sl.values)
 // a slot key can appear for both C and V (none do today) — first wins, sounds merged
 const DEFAULT_RAD = {};
 for (const k in VALUE_BY_KEY) DEFAULT_RAD[k] = VALUE_BY_KEY[k].dflt.map(id => ({ k: 's', id: String(id) }));
-for (const m of MARK_SLOTS) DEFAULT_RAD[m.key] = DATA.marks[m.ch].ids.map(id => ({ k: 's', id: String(id) }));
+for (const m of MARK_SLOTS){ const d = DATA.marks[m.ch]; DEFAULT_RAD[m.key] = d.pen ? clone(d.pen) : d.ids.map(id => ({ k: 's', id: String(id) })); }
 
 /* ======================================================================
    The script being built. Strokes are either Tessera stock strokes
    {k:'s', id} or drawn pen strokes {k:'p', w, sm, p:[[x,y],...]}.
    ====================================================================== */
 const STORE = 'tessera-forge-v1';
-const clone = o => JSON.parse(JSON.stringify(o));
 function freshScript(){ return { v: 1, name: 'My Tessera', rad: clone(DEFAULT_RAD), special: {} }; }
 function validStroke(s){
   if (!s || typeof s !== 'object') return false;
@@ -610,7 +660,7 @@ function save(){
 }
 
 /* ---------------- composition ---------------- */
-const strokeKey = s => s.k === 's' ? 's' + s.id : 'p' + JSON.stringify([s.w, s.sm ? 1 : 0, s.p]);
+const strokeKey = s => (s.dash ? '-' : '') + (s.k === 's' ? 's' + s.id : 'p' + JSON.stringify([s.w, s.sm ? 1 : 0, s.p]));
 function dedupe(list){
   const seen = new Set(), out = [];
   for (const s of list){ const k = strokeKey(s); if (!seen.has(k)){ seen.add(k); out.push(s); } }
@@ -639,6 +689,7 @@ function penPath(s){
   return d + ` L${L[0]},${L[1]}`;
 }
 function strokeSVG(s, fill, { dashed = false, attrs = '' } = {}){
+  dashed = dashed || !!s.dash;
   if (s.k === 's'){
     if (dashed){
       const c = CEN[s.id];
@@ -696,7 +747,10 @@ function renderSlots(){
   document.getElementById('slotV').innerHTML = block('Vowel slots', SLOTS.V);
   document.getElementById('slotM').innerHTML = `<h3>Marks</h3><div class="cards">` +
     card('Marks', 'overlay the sound before them, like tʰ or ã',
-      MARK_SLOTS.map(m => tileHTML(m.key, showMark(m.ch) + '  ' + m.desc, 'mark')).join('')) + `</div>`;
+      MARK_SLOTS.filter(m => !m.sep && !m.part).map(m => tileHTML(m.key, showMark(m.ch) + '  ' + m.desc, 'mark')).join('')) +
+    card('Syllable separator', 'the dot, and what stress, tone and phrase breaks add around it',
+      [...MARK_SLOTS.filter(m => m.sep), ...MARK_SLOTS.filter(m => m.part)].map(m => tileHTML(m.key, m.ch + '  ' + m.desc, 'separator')).join('')) +
+    `<p style="font-size:14px;color:var(--faint);margin-top:10px">ʲ ʷ ˠ ˤ ʱ are drawn as the dashed form of the palatal, rounded, velar, pharyngeal and voiceless radicals, so they change when you redraw those. ◌̪ moves a sound into the dental column.</p></div>`;
 }
 
 /* ======================================================================
@@ -782,39 +836,70 @@ function addSpecialFromInput(){
 /* ======================================================================
    IV · compose
    ====================================================================== */
+function expandCps(str, keep){
+  const out = [];
+  for (const ch of str.normalize('NFC')){
+    if (ALIAS[ch] && !keep.has(ch)){ out.push(...ALIAS[ch]); continue; }
+    if (DATA.symbols[ch] || DATA.marks[ch] || TONE_LV[ch] || keep.has(ch)){ out.push(ch); continue; }
+    out.push(...ch.normalize('NFD'));          // ã -> a + ◌̃, ẽ -> e + ◌̃ ...
+  }
+  return out;
+}
+function placeGlyph(ch, place){
+  const sym = DATA.symbols[ch];
+  if (!sym || !sym.comp.some(c => c.cat === 'place')) return glyphOf(ch);
+  const out = [];
+  for (const c of sym.comp) out.push(...(SCRIPT.rad[c.cat === 'place' ? 'place:' + place : c.cat + ':' + c.val] || []));
+  return dedupe(out);
+}
 function tokenize(str){
-  const cps = [...str.normalize('NFC')];
+  const keep = new Set(Object.keys(SCRIPT.special).flatMap(k => [...k]));
+  const cps = expandCps(str, keep);
   const sp = Object.keys(SCRIPT.special).map(k => [...k]).sort((a,b) => b.length - a.length);
-  const segs = []; let stress = false;
+  const segs = [];
+  const sepSeg = () => { const L = segs[segs.length - 1]; if (L && L.sep) return L; const s = { sep: true, parts: [] }; segs.push(s); return s; };
+  const rebuild = g => { g.strokes = dedupe((g.place && g.base ? placeGlyph(g.base, g.place) : g.own).concat(g.extra)); };
   for (let i = 0; i < cps.length; ){
     const ch = cps[i];
     if (ch === ' '){ segs.push({ wb: true }); i++; continue; }
     const hit = sp.find(k => k.every((c, j) => cps[i + j] === c));
     if (hit){
       const key = hit.join('');
-      segs.push({ strokes: SCRIPT.special[key].slice(), bold: stress, ch: key }); stress = false;
+      const g = { own: SCRIPT.special[key].slice(), extra: [], ch: key }; rebuild(g); segs.push(g);
       i += hit.length; continue;
+    }
+    if (TONE_LV[ch]){
+      const lv = []; while (TONE_LV[cps[i]]) lv.push(TONE_LV[cps[i++]]);
+      sepSeg().parts.push(toneKey(lv)); continue;
     }
     const mk = DATA.marks[ch];
     if (mk){
       i++;
       if (mk.ignore) continue;
-      if (mk.prefix && mk.stress){ stress = true; continue; }
+      if (mk.link){ if (segs.length && segs[segs.length - 1].wb) segs.pop(); while (cps[i] === ' ') i++; continue; }
       if (mk.length){ segs.push({ len: true }); continue; }
-      if (mk.sep){ segs.push({ sep: true, strokes: (SCRIPT.rad['mark:' + ch] || []).slice() }); continue; }
+      if (mk.sep){ sepSeg(); continue; }
+      if (mk.part){ const s = sepSeg(); if (!s.parts.includes(ch)) s.parts.push(ch); continue; }
       for (let k = segs.length - 1; k >= 0; k--){
-        if (segs[k].strokes && !segs[k].sep){
-          if (mk.ids) segs[k].strokes = dedupe(segs[k].strokes.concat(SCRIPT.rad['mark:' + ch] || []));
-          if (mk.texture) segs[k].texture = mk.texture;
-          segs[k].ch += ch;
-          break;
-        }
+        const g = segs[k];
+        if (!g.own) continue;
+        if (mk.place) g.place = mk.place;
+        else if (mk.rad) g.extra.push(...(SCRIPT.rad[mk.rad] || []).map(s => Object.assign({}, s, { dash: 1 })));
+        else if (mk.ids || mk.pen) g.extra.push(...(SCRIPT.rad['mark:' + ch] || []));
+        if (mk.texture) g.texture = mk.texture;
+        g.ch += ch; rebuild(g);
+        break;
       }
       continue;
     }
-    if (DATA.symbols[ch]){ segs.push({ strokes: glyphOf(ch).slice(), bold: stress, ch }); stress = false; }
+    if (DATA.symbols[ch]){ const g = { own: glyphOf(ch).slice(), base: SCRIPT.special[ch] ? null : ch, extra: [], ch }; rebuild(g); segs.push(g); }
     else if (ch.trim()) segs.push({ unknown: ch });
     i++;
+  }
+  for (const s of segs) if (s.sep){
+    s.strokes = dedupe([...(SCRIPT.rad['mark:.'] || []), ...s.parts.flatMap(p => SCRIPT.rad['mark:' + p] || [])]);
+    s.wide = s.parts.length > 0;
+    s.label = s.parts.length ? s.parts.join('') : '.';
   }
   return segs;
 }
@@ -827,9 +912,10 @@ function renderLine(){
   line.innerHTML = segs.map(s => {
     if (s.wb) return '<span class="wordbreak"></span>';
     if (s.len) return `<span class="gcell"><svg width="${glyphSize * .34}" height="${glyphSize}" viewBox="0 0 34 100" aria-hidden="true"><g fill="var(--paper)"><circle cx="14" cy="38" r="7"/><circle cx="14" cy="62" r="7"/></g></svg>${lab('ː')}</span>`;
+    if (s.sep && s.wide) return `<span class="gcell sepw">${glyphSVG(s.strokes, { size: glyphSize })}${lab(s.label)}</span>`;
     if (s.sep) return `<span class="gcell"><svg width="${glyphSize * .4}" height="${glyphSize}" viewBox="34 0 32 100" aria-hidden="true">${s.strokes.map(x => strokeSVG(x, 'var(--paper)')).join('')}</svg>${lab('.')}</span>`;
     if (s.unknown) return `<span class="gcell"><span style="opacity:.35;font-size:${glyphSize * .5}px">${esc(s.unknown)}</span></span>`;
-    return `<span class="gcell">${glyphSVG(s.strokes, { size: glyphSize, bold: s.bold, dashed: s.texture === 'dashed' })}${lab(s.ch)}</span>`;
+    return `<span class="gcell">${glyphSVG(s.strokes, { size: glyphSize, dashed: s.texture === 'dashed' })}${lab(s.ch)}</span>`;
   }).join('');
 }
 function buildLineSVG(){
@@ -838,8 +924,9 @@ function buildLineSVG(){
   for (const s of segs){
     if (s.wb){ x += WB; continue; }
     if (s.len){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 100})" fill="#f1e9d8"><circle cx="14" cy="38" r="7"/><circle cx="14" cy="62" r="7"/></g>`); x += 34 * G / 100 + GAP; continue; }
+    if (s.sep && s.wide){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 112}) translate(6,6)">${s.strokes.map(t => strokeSVG(t, '#f1e9d8')).join('')}</g>`); x += G + GAP; continue; }
     if (s.sep){ items.push(`<g transform="translate(${x},${pad}) scale(${G / 112}) translate(-28,6)">${s.strokes.map(t => strokeSVG(t, '#f1e9d8')).join('')}</g>`); x += 32 * G / 112 + GAP; continue; }
-    const fill = s.bold ? '#ea6a46' : '#f1e9d8';
+    const fill = '#f1e9d8';
     items.push(`<g transform="translate(${x},${pad}) scale(${G / 112}) translate(6,6)">${s.strokes.map(t => strokeSVG(t, fill, { dashed: s.texture === 'dashed' })).join('')}</g>`);
     x += G + GAP;
   }
@@ -862,6 +949,7 @@ function samplesFor(){
   if (ED.mode === 'special' || ED.mode === 'sketch') return [];
   if (ED.key.startsWith('mark:')){
     const ch = ED.key.slice(5);
+    if (DATA.marks[ch].part || DATA.marks[ch].sep) return [];
     const vowelish = ['̃', '˞', 'ː'].includes(ch);
     return vowelish ? ['a', 'i', 'u', 'ə', 'e', 'o'] : ['t', 'p', 'k', 'n', 'd', 'l'];
   }
@@ -870,6 +958,7 @@ function samplesFor(){
 function ghostStrokes(){
   if (ED.mode === 'sketch') return [];
   if (ED.mode === 'special') return DATA.symbols[ED.ch] ? builtGlyph(ED.ch) : [];
+  if (ED.key.startsWith('mark:') && DATA.marks[ED.key.slice(5)].part) return SCRIPT.rad['mark:.'] || [];
   if (!ED.sample) return [];
   if (ED.key.startsWith('mark:')) return glyphOf(ED.sample);
   return SCRIPT.special[ED.sample] ? [] : builtGlyph(ED.sample, ED.key);
@@ -946,7 +1035,7 @@ function openEditor(o){
     role.textContent = isMark ? 'Mark' : v.slot.label + (v.slot.type === 'V' ? ' · vowels' : ' · consonants');
     title.textContent = isMark ? showMark(ED.key.slice(5)) + ' ' + DATA.marks[ED.key.slice(5)].desc : v.val;
     hint.textContent = isMark
-      ? 'Drawn over the sound before it. The faint glyph is the sound it sits on.'
+      ? (DATA.marks[ED.key.slice(5)].part ? 'Drawn around the syllable dot. The faint dot is the separator it belongs to.' : 'Drawn over the sound before it. The faint glyph is the sound it sits on.')
       : `Used by ${v.sounds.length} ${v.sounds.length === 1 ? 'sound' : 'sounds'}. The faint strokes are the rest of the sound picked under “Shown on”, so you can see how this radical fits with them.`;
     document.getElementById('edDefault').textContent = 'Use Tessera\'s';
     document.getElementById('edDefault').disabled = false;
@@ -1271,6 +1360,8 @@ async function buildFont(){
     if ([...ch].length === 1 && gid[ch] === undefined) add(ch, ADV, glyphPath(ot, SCRIPT.special[ch], 0));
   for (const [ch, m] of Object.entries(DATA.marks)){
     if (gid[ch] !== undefined) continue;
+    if (m.part){ if ([...ch].length === 1) add(ch, ADV, glyphPath(ot, [...(SCRIPT.rad['mark:.'] || []), ...(SCRIPT.rad['mark:' + ch] || [])], 0)); continue; }
+    if (m.rad){ add(ch, 0, glyphPath(ot, SCRIPT.rad[m.rad] || [], -112)); continue; }
     if (m.sep) add(ch, Math.round(36 * K), glyphPath(ot, SCRIPT.rad['mark:' + ch] || [], -36));     // the dot's column, cropped like the Slate
     else if (m.length){
       const p = new ot.Path();
@@ -1278,7 +1369,7 @@ async function buildFont(){
         p.moveTo(c[0][0], c[0][1]); c.slice(1).forEach(q => p.lineTo(q[0], q[1])); p.close(); }
       add(ch, Math.round(34 * K), p);
     }
-    else if (m.ids) add(ch, 0, glyphPath(ot, SCRIPT.rad['mark:' + ch] || [], -112));
+    else if (m.ids || m.pen) add(ch, 0, glyphPath(ot, SCRIPT.rad['mark:' + ch] || [], -112));
     else add(ch, 0, new ot.Path());                     // stress, tie bars, no-release: nothing to draw
   }
   // multi-character specials become ligatures of their parts
