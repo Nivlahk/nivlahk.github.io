@@ -998,7 +998,7 @@ function tokenize(str){
   };
   for (let i = 0; i < cps.length; ){
     const ch = cps[i];
-    if (ch === ' '){ segs.push({ wb: true }); i++; continue; }
+    if (ch === ' '){ pending.length = 0; segs.push({ wb: true }); i++; continue; }
     const hit = sp.find(k => k.every((c, j) => cps[i + j] === c));
     if (hit){
       const key = hit.join('');
@@ -1037,7 +1037,7 @@ function tokenize(str){
     const mk = DATA.marks[ch];
     if (mk){
       i++;
-      if (mk.ignore) continue;
+      if (mk.ignore){ const L = segs[segs.length - 1]; if (L && L.own) L.ch += ch; continue; }
       if (mk.link){ if (segs.length && segs[segs.length - 1].wb) segs.pop(); while (cps[i] === ' ') i++; continue; }
       if (mk.length){ segs.push({ len: mk.length === 'half' ? 'half' : true }); continue; }
       if (mk.sep){ sepSeg(); continue; }
