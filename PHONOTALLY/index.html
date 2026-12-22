@@ -102,6 +102,11 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-family: v
 .change { font-size: 12.5px; }
 .change .from { font-family: var(--font-ipa); font-size: 15px; }
 .tag { display: inline-block; font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
+button.tag { border: 1px solid transparent; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.tag:hover { border-color: var(--accent); }
+button.tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.tag.off { background: transparent; color: var(--muted); border: 1px dashed var(--rule); text-decoration: line-through; }
+.review-hint { font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
 .feat { color: var(--muted); }
 .warn { font-size: 12px; color: var(--del); }
 .copied { font-size: 12.5px; color: var(--accent); align-self: center; }
@@ -286,6 +291,7 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
       <button type="button" class="primary" id="b-doc">Download Word</button>
       <button type="button" id="b-print">Print or save as PDF</button>
       <button type="button" id="b-copy">Copy text</button>
+      <button type="button" id="b-csv" title="Word-by-word results as a spreadsheet, for records or research">Export CSV</button>
       <span class="msg" id="r-msg" aria-live="polite"></span>
         </div>
       </div>
@@ -315,6 +321,7 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
       <div class="panel">
         <h2>Word by word</h2>
         <div class="legend"><span><b style="background:var(--ok-bg)"></b>correct</span><span><b style="background:var(--sub-bg)"></b>substituted</span><span><b style="background:var(--del-bg)"></b>omitted</span><span><b style="background:var(--ins-bg)"></b>added</span><span><b style="background:var(--sub-bg);border:1px dashed var(--sub)"></b>swapped</span><span>Top row target, bottom row produced</span></div>
+        <p class="review-hint">Click a process label to reject it if it is wrong; click again to restore it. Counts and the report update at once.</p>
         <div class="filter" id="filter" hidden></div>
         <div class="words" id="words"></div>
       </div>
@@ -322,7 +329,7 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
     </section>
   </div>
 
-  <footer>Runs entirely in your browser; nothing you enter is sent anywhere. Results support clinical judgement and are not a diagnosis. Built on the NEFS v4 phoneme encoding: every sound is one byte whose high nibble is its place and whose low nibble is its manner and voicing, so a substitution is read directly as the features that changed. Severity bands for percent consonants correct follow Shriberg and Kwiatkowski (1982). Weak syllable deletion uses the stress marks ˈ and ˌ when the target has them; for unmarked words it falls back to counting vowels, and the word is labelled as an estimate.</footer>
+  <footer>Runs entirely in your browser; nothing you enter is sent anywhere. Results support clinical judgement and are not a diagnosis. Built on the NEFS 1.0 phoneme encoding: every sound is one byte whose high nibble is its place and whose low nibble is its manner and voicing, so a substitution is read directly as the features that changed. Severity bands for percent consonants correct follow Shriberg and Kwiatkowski (1982). Weak syllable deletion uses the stress marks ˈ and ˌ when the target has them; for unmarked words it falls back to counting vowels, and the word is labelled as an estimate.</footer>
 </div>
 
 <script>
@@ -895,11 +902,85 @@ function analyzeWord(gloss, tIPA, pIPA) {
            unknown: [...T.unknown, ...P.unknown], produced: p, target: t };
 }
 
+// ---- clinician review: labels the clinician has rejected ----------------------------------
+// A label is named by its line (word, target, produced), the row of the alignment and the process,
+// so it survives re-analysis and disappears by itself when that line is edited. Rejecting a label
+// only removes the process from the counts: the sound is still an error in PCC, and a substitution
+// left with no named process is counted as an other substitution.
+const WORD_LEVEL = ["reduplication", "weak_syllable_deletion"];
+const lineKey = w => [w.gloss || "", w.tIPA, w.pIPA].join("\t");
+const labelId = (w, row, k) => `${lineKey(w)}#${row == null ? "w" : row}#${k}`;
+function applyReview(w, rejected) {
+  w.rejected = [];
+  if (!rejected || !rejected.size) return w;
+  w.rows.forEach((r, ri) => {
+    const keep = r.procs.filter(k => {
+      const id = labelId(w, ri, k);
+      if (k !== "other_sub" && rejected.has(id)) { w.rejected.push({ id, k, row: ri }); return false; }
+      return true;
+    });
+    if (keep.length !== r.procs.length) r.procs = keep.length || r.status !== "sub" ? keep : ["other_sub"];
+  });
+  const wordLevel = w.found.filter(k => WORD_LEVEL.includes(k));
+  const keptWord = wordLevel.filter(k => {
+    const id = labelId(w, null, k);
+    if (!rejected.has(id)) return true;
+    if (!w.rejected.some(x => x.id === id)) w.rejected.push({ id, k, row: null });
+    return false;
+  });
+  if (w.rejected.length) w.found = [...w.rows.flatMap(r => r.procs), ...keptWord];
+  return w;
+}
+
+// ---- APTct-compatible distance ---------------------------------------------------------
+// The modified edit distance of the Automated Phonetic Transcription Comparison Tool (Bailey,
+// Speights Atkins, Mishra, Li, Luan & Seals, 2022, Clinical Linguistics & Phonetics 36(6), 495–514):
+// a consonant or vowel costs 1 to add, drop or substitute; a diacritic, stress mark, tone mark,
+// length mark or syllable break costs 0.5; a consonant for a vowel costs 2, so vowels align first;
+// a tie bar joins two sounds into one (affricates, diphthongs); the syllabic mark turns a consonant
+// into a vowel; * (sound with no symbol) may stand for a consonant or a vowel.
+const APT_VOWELS = new Set([..."iyɨʉɯuɪʏʊeøɘɵɤoəɛœɜɞʌɔæɐaɶɑɒɚɝ"]);
+function aptTokens(s) {
+  const out = [];
+  let tie = false;
+  const lastPhon = () => { for (let i = out.length - 1; i >= 0; i--) if (out[i].kind !== "D") return out[i]; return null; };
+  for (const ch of String(s).normalize("NFD").replace(/c\u0327/g, "ç")) {
+    if (/\s/.test(ch)) continue;
+    if (ch === "\u0361" || ch === "\u035C") { tie = true; continue; }
+    if (ch === "\u0329" || ch === "\u030D") { const q = lastPhon(); if (q) q.kind = "V"; continue; }
+    if (ch === "*" || ch === "‖" || ch === "|" || (/\p{L}/u.test(ch) && !/\p{Lm}/u.test(ch))) {
+      const kind = ch === "*" ? "*" : APT_VOWELS.has(ch) ? "V" : "C";
+      const q = tie ? lastPhon() : null;
+      if (q) { q.sym += "\u0361" + ch; q.kind = q.kind === "V" && kind === "V" ? "V" : "C"; }
+      else out.push({ sym: ch, kind });
+      tie = false;
+    } else if (/[\p{M}\p{Lm}\p{Sk}]/u.test(ch) || ch === "." || ch === "‿") out.push({ sym: ch, kind: "D" });
+  }
+  return out;
+}
+function aptCost(a, b) {
+  if (a.kind === "D" || b.kind === "D") return a.kind === "D" && b.kind === "D" ? (a.sym === b.sym ? 0 : 0.5) : Infinity;
+  if (a.sym === b.sym && a.kind === b.kind) return 0;
+  if (a.kind === "*" || b.kind === "*") return 1;
+  return a.kind === b.kind ? 1 : 2;
+}
+function aptctDistance(target, produced) {
+  const T = aptTokens(target), P = aptTokens(produced), n = T.length, m = P.length;
+  const ind = x => x.kind === "D" ? 0.5 : 1;
+  const D = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 1; i <= n; i++) D[i][0] = D[i - 1][0] + ind(T[i - 1]);
+  for (let j = 1; j <= m; j++) D[0][j] = D[0][j - 1] + ind(P[j - 1]);
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    D[i][j] = Math.min(D[i - 1][j - 1] + aptCost(T[i - 1], P[j - 1]), D[i - 1][j] + ind(T[i - 1]), D[i][j - 1] + ind(P[j - 1]));
+  return D[n][m];
+}
+
 // a production written as NR, ∅, a dash or 0, or left empty, is a no-response item and is not scored
 const NO_RESPONSE = /^(nr|n\/r|no response|∅|ø|-|–|—|0|\?)?$/i;
-function analyzeSample(lines) {
+function analyzeSample(lines, rejected) {
   const noResponse = lines.filter(l => NO_RESPONSE.test((l.produced || "").trim()));
-  const words = lines.filter(l => !NO_RESPONSE.test((l.produced || "").trim())).map(l => analyzeWord(l.gloss, l.target, l.produced));
+  const words = lines.filter(l => !NO_RESPONSE.test((l.produced || "").trim()))
+    .map(l => applyReview(analyzeWord(l.gloss, l.target, l.produced), rejected));
   const occ = {}, opp = {}, where = {};
   let C = 0, OK = 0, V = 0, VOK = 0;
   for (const [w, wi] of words.map((w, i) => [w, i])) {
@@ -945,6 +1026,7 @@ function analyzeSample(lines) {
   for (const w of words) for (const r of w.rows) if (r.variant) variants.set(r.variant, (variants.get(r.variant) || 0) + 1);
   return { words, pcc, severity, consonants: C, correct: OK, vowels: V, vowelsOk: VOK, pvc: V ? 100 * VOK / V : 0,
            noResponse, variants: [...variants], procs, produced: [...produced], missing, topSubs, preferred, ambiguous,
+           rejected: words.reduce((n, w) => n + w.rejected.length, 0),
            unreadWords, unread: [...unread].sort((a, b) => b[1] - a[1]).map(([s]) => s) };
 }
 
@@ -981,6 +1063,8 @@ EXAMPLES.moderate.words = EXAMPLE;
 const ta = document.getElementById("sample");
 const $ = id => document.getElementById(id);
 let last = null, activeProc = null;
+// process labels the clinician has rejected in the word-by-word view (see applyReview)
+const rejected = new Set();
 
 function parse(text) {
   return text.split(/\n/).map(l => l.trim()).filter(Boolean).map(l => {
@@ -995,7 +1079,7 @@ const PNAME = Object.fromEntries(PROCESSES.map(([k, n]) => [k, n]));
 
 function render() {
   const lines = parse(ta.value);
-  const S = analyzeSample(lines);
+  const S = analyzeSample(lines, rejected);
   last = S;
   const nProc = S.procs.filter(p => p.key !== "other_sub" && p.key !== "distortion").length;
   $("tiles").innerHTML = lines.length ? `
@@ -1024,8 +1108,12 @@ function render() {
       const top = r.t ? r.t.ipa : "–", bot = r.p ? r.p.ipa : "–";
       return `<div class="seg ${r.status}" title="${esc(r.chips.join("; "))}"><span>${esc(top)}</span><span>${esc(bot)}</span></div>`;
     }).join("");
-    const notes = w.rows.filter(r => r.status === "sub" || r.procs.length || r.variant || r.moved).map(r => {
-      const tags = r.procs.map(k => `<span class="tag">${esc(PNAME[k])}</span>`).join("");
+    // each named label is a button: clicking it rejects the label (or restores a rejected one)
+    const tag = (row, k, off) => k === "other_sub" ? `<span class="tag">${esc(PNAME[k])}</span>`
+      : `<button type="button" class="tag${off ? " off" : ""}" data-id="${esc(labelId(w, row, k))}" title="${off ? "Rejected by you. Click to restore." : "Click if this label is wrong. The sound still counts as an error in PCC."}" aria-pressed="${off}">${esc(PNAME[k])}</button>`;
+    const offAt = row => w.rejected.filter(x => x.row === row);
+    const notes = w.rows.map((r, ri) => ({ r, ri })).filter(({ r, ri }) => r.status === "sub" || r.procs.length || r.variant || r.moved || offAt(ri).length).map(({ r, ri }) => {
+      const tags = r.procs.map(k => tag(ri, k, false)).join("") + offAt(ri).map(x => tag(ri, x.k, true)).join("");
       if (r.variant) return `<div class="tie">${esc(r.t ? r.t.ipa : "")} ${r.p ? "→ " + esc(r.p.ipa) : "not written"}: accepted English variant (${esc(r.variant)})</div>`;
       if (r.moved && r.t) return `<div class="change"><span class="from">${esc(r.t.ipa)}</span> moved to another place in the word ${tags}</div>`;
       if (r.moved) return "";
@@ -1034,9 +1122,10 @@ function render() {
       if (r.status === "met") return `<div class="change"><span class="from">${esc(r.t.ipa)} ↔ ${esc(r.p.ipa)}</span> trade places ${tags}</div>`;
       return `<div class="change"><span class="from">${esc(r.t.ipa)} → ${esc(r.p.ipa)}</span> <span class="feat">${esc(r.chips.join(" · "))}</span> ${tags}</div>`;
     });
-    if (w.found.includes("reduplication")) notes.push(`<div class="change">a syllable is repeated in place of the target syllable <span class="tag">Reduplication</span></div>`);
+    const wordTag = k => w.found.includes(k) ? tag(null, k, false) : offAt(null).some(x => x.k === k) ? tag(null, k, true) : "";
+    if (wordTag("reduplication")) notes.push(`<div class="change">a syllable is repeated in place of the target syllable ${wordTag("reduplication")}</div>`);
     if (w.ties > 1) notes.push(`<div class="tie">${w.ties > 99 ? "Many" : w.ties} equally good alignments; one is shown. Check this word by hand.</div>`);
-    if (w.found.includes("weak_syllable_deletion")) notes.push(`<div class="change">${w.wsdEstimated ? "syllable omitted (estimated: no stress marked)" : "unstressed syllable omitted"} <span class="tag">Weak syllable deletion</span></div>`);
+    if (wordTag("weak_syllable_deletion")) notes.push(`<div class="change">${w.wsdEstimated ? "syllable omitted (estimated: no stress marked)" : "unstressed syllable omitted"} ${wordTag("weak_syllable_deletion")}</div>`);
     const allOk = !w.found.length && w.rows.every(r => r.status === "ok");
     const cls = sel ? (sel.has(i) ? " hit" : " dim") : "";
     return `<div class="word${cls}">
@@ -1051,6 +1140,16 @@ function render() {
 $("procs").addEventListener("click", e => { const r = e.target.closest("tr.proc"); if (!r) return; activeProc = activeProc === r.dataset.k ? null : r.dataset.k; render(); });
 $("procs").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const r = e.target.closest("tr.proc"); if (r) { e.preventDefault(); activeProc = activeProc === r.dataset.k ? null : r.dataset.k; render(); } } });
 $("filter").addEventListener("click", e => { if (e.target.id === "b-unfilter") { activeProc = null; render(); } });
+$("words").addEventListener("click", e => {
+  const b = e.target.closest("button.tag[data-id]"); if (!b) return;
+  const id = b.dataset.id;
+  if (rejected.has(id)) rejected.delete(id); else rejected.add(id);
+  // keep the filter on the process being reviewed, but drop it if no word shows it any more
+  render();
+  if (activeProc && !last.procs.some(p => p.key === activeProc)) { activeProc = null; render(); }
+  const again = [...$("words").querySelectorAll("button.tag[data-id]")].find(x => x.dataset.id === id);
+  if (again) again.focus();
+});
 
 let t0;
 ta.addEventListener("input", () => { clearTimeout(t0); unreview(); t0 = setTimeout(() => { activeProc = null; render(); }, 200); });
@@ -1065,10 +1164,10 @@ function loadExample(key) {
   currentEx = key;
   setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true;
   reportEdited = false; $("edited").hidden = true;
-  ta.value = EXAMPLES[key].words; exampleCase(key); unreview(); activeProc = null; render();
+  ta.value = EXAMPLES[key].words; exampleCase(key); unreview(); rejected.clear(); activeProc = null; render();
 }
 $("ex-pick").addEventListener("change", e => { if (e.target.value) loadExample(e.target.value); e.target.value = ""; });
-$("b-clear").addEventListener("click", () => { ta.value = ""; unreview(); setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true; activeProc = null; render(); ta.focus(); });
+$("b-clear").addEventListener("click", () => { ta.value = ""; unreview(); rejected.clear(); setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true; activeProc = null; render(); ta.focus(); });
 
 // ---- clinical report -----------------------------------------------------------------
 // Approximate ages of elimination in typical development: Bowen (2011), after Grunwell (1987). Months.
@@ -1182,6 +1281,7 @@ function buildReport(S, I) {
   h.push(`<h2>Reason for referral</h2><p>${F(H, "ref")}</p>`);
 
   h.push(`<h2>Assessment procedures</h2><p>A ${esc(I.type)} sample of ${N} word${N === 1 ? "" : "s"} was transcribed in broad IPA and analyzed with an automated phonological analysis. Each production was aligned with its adult target sound by sound, weighting each pairing by the features the two sounds share and by their position in the syllable, and every substitution is described by the features that changed (place, manner and voicing). Sounds that trade places are scored as metathesis and added sounds as epenthesis. Percent Consonants Correct (PCC) was calculated over all target consonants (Shriberg &amp; Kwiatkowski, 1982); aspiration, unreleased stops and these normal American English pronunciations were counted as correct: flapped t and d, a glottal stop for t before syllabic n, dark l, r-coloured offglides, e and o for eɪ and oʊ, and the merger of ɑ and ɔ. Sounds that trade places were counted as incorrect. Percent Vowels Correct (PVC) counts a vowel and its offglide as one vowel; two vowels in a row count as one only when they form an English diphthong (aɪ, aʊ, ɔɪ, eɪ, oʊ), so lion has two syllables and piano three. Untied ts and dz were scored as two consonants (as in cats and beds), and tʃ and dʒ as affricates. Each phonological process is reported as occurrences out of opportunities, the number of targets where the process could have applied. ${(() => { const NS = activeNorms(); return NS ? `Typical ages of elimination are from ${esc(NS.name)}; a dash means no age is given for the pattern.` : "Patterns were not compared with age norms."; })()}</p>${S.unreadWords ? `<p>${S.unreadWords} of ${N} productions contain narrow-transcription marks this analysis does not interpret (${ipa(S.unread.slice(0, 10).join(" "))}${S.unread.length > 10 ? " …" : ""}). Those sounds were scored on their base symbol, so a distortion shown only by one of these marks is counted as correct.</p>` : ""}${S.ambiguous.length ? `<p>For ${S.ambiguous.length} of ${N} words (${esc(S.ambiguous.slice(0, 8).map(i => S.words[i].gloss || S.words[i].tIPA).join(", "))}${S.ambiguous.length > 8 ? " …" : ""}) more than one alignment of target and production scored equally well; one was chosen automatically, and these words should be checked by hand.</p>` : ""}`);
+  if (S.rejected) h.push(`<p>After reviewing the word-by-word analysis, the examiner rejected ${S.rejected} automatic process label${S.rejected === 1 ? "" : "s"}; ${S.rejected === 1 ? "it is" : "they are"} not counted below. The sounds involved are still scored as errors.</p>`);
 
   h.push(`<h2>Results</h2><h3>Consonant accuracy</h3><p>${F(H, "who")} produced ${S.correct} of ${S.consonants} target consonants correctly, a PCC of ${S.pcc.toFixed(1)}%. This falls in the <strong>${esc(S.severity)}</strong> range (Shriberg &amp; Kwiatkowski, 1982: mild 85% or above, mild–moderate 65–84%, moderate–severe 50–64%, severe below 50%).${sevCaveat(I)} ${okWords} of ${N} words ${okWords === 1 ? "was" : "were"} produced fully correctly.</p>${S.vowels ? `<p>${F(H, "who")} produced ${S.vowelsOk} of ${S.vowels} target vowels correctly (PVC ${S.pvc.toFixed(1)}%).</p>` : ""}${S.noResponse.length ? `<p>${S.noResponse.length} item${S.noResponse.length === 1 ? " had" : "s had"} no response and ${S.noResponse.length === 1 ? "was" : "were"} not scored: ${esc(S.noResponse.map(l => l.gloss || l.target).join(", "))}.</p>` : ""}`);
 
@@ -1304,6 +1404,34 @@ $("b-copy").addEventListener("click", () => {
 // ---- inputs: expected forms + child transcription -------------------------------------
 const INPUT = { exp: { text: "", name: "" }, child: { text: "", name: "" } };
 const unwrap = s => s.trim().replace(/^[\/\[]+/, "").replace(/[\/\]]+$/, "").trim();
+// ---- word-by-word export (CSV) ----------------------------------------------------------
+// One row per item, for the clinic's records or for research (for example, agreement with a
+// clinician's hand coding). feature_distance is PhonoTally's alignment cost: 1 per added or
+// dropped sound, under 1 for a substitution, smaller the more features the two sounds share.
+// aptct_distance follows Bailey et al. (2022): 1 per sound, 0.5 per diacritic or stress mark.
+// a cell starting with = + or @ would run as a spreadsheet formula, so it gets a leading apostrophe
+const csvCell = v => { let t = v == null ? "" : String(v); if (/^[=+@]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+function wordCSV(S) {
+  const named = w => w.found.filter(k => k !== "other_sub");
+  const head = ["item", "word", "target", "produced", "target_consonants", "consonants_correct", "target_vowels", "vowels_correct",
+                "processes", "rejected_by_examiner", "changes", "feature_distance", "aptct_distance", "equally_good_alignments", "unrecognized"];
+  const rows = S.words.map((w, i) => [i + 1, w.gloss, w.tIPA, w.pIPA, w.consonants, w.correct, w.vowels, w.vowelsOk,
+    named(w).map(k => PNAME[k]).join("; "), w.rejected.map(x => PNAME[x.k]).join("; "), wordChanges(w).join("; "),
+    w.distance.toFixed(2), aptctDistance(w.tIPA, w.pIPA).toFixed(1), w.ties, w.unknown.join(" ")]);
+  const nr = S.noResponse.map((l, i) => [S.words.length + i + 1, l.gloss, l.target, "no response", "", "", "", "", "", "", "", "", "", "", ""]);
+  return "\ufeff" + [head, ...rows, ...nr].map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+$("b-csv").addEventListener("click", () => {
+  if (!last || !last.words.length) { rmsg("Nothing to export yet."); return; }
+  try {
+    const url = URL.createObjectURL(new Blob([wordCSV(last)], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: fileBase().replace("_phonology_report_", "_phonology_words_") + ".csv" });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    rmsg("CSV downloaded. It opens in Excel, Google Sheets and Numbers.");
+  } catch (e) { rmsg("Download blocked here.", 6000); }
+});
+
 function csvRow(line) {
   const out = []; let cur = "", q = false;
   for (let i = 0; i < line.length; i++) {

@@ -89,7 +89,9 @@ edge	ɛdʒ	ɛd
 witch	wɪtʃ	wɪt͡s`;
 const other = process.argv[2] ? loadEngine(process.argv[2]) : null;
 if (other) {
-  const strip = o => JSON.stringify(o, (k, v) => k === "byte" ? undefined : v);
+  // "rejected" is the clinician-review field (always empty here, since no labels are rejected);
+  // copies from before it existed lack it, so it is left out of the comparison
+  const strip = o => JSON.stringify(o, (k, v) => k === "byte" || k === "rejected" ? undefined : v);
   const parse = s => s.split("\n").map(l => l.split("\t")).map(([gloss, target, produced]) => ({ gloss, target, produced }));
   const lines = [BANK, E.EXAMPLE, ...Object.values(E.EXAMPLES).map(x => x.words).filter(Boolean)].join("\n");
   let same = 0, diff = 0;
