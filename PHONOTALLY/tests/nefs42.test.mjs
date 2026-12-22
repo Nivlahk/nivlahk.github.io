@@ -31,6 +31,8 @@ check("0xFF is ꜜ downstep", T[0xFF] === "ꜜ", T[0xFF]);
 check("0xF0 is ↗ global rise", T[0xF0] === "↗", T[0xF0]);
 check("0x64 is ᶑ", T[0x64] === "ᶑ", T[0x64]);
 check("0x53 is t͡ʃ", T[0x53] === "t͡ʃ", T[0x53]);
+check("0x8E is ˠ (NEFS 1.0)", T[0x8E] === "ˠ" && T[0xD1] === undefined, T[0x8E]);
+check("coda velarised l is accepted: /bɔl/ → [bɔɫ]", E.analyzeWord("", "bɔl", "bɔɫ").found.length === 0, E.analyzeWord("", "bɔl", "bɔɫ").found.join(","));
 check("0xC3 is ʔ", T[0xC3] === "ʔ" && T[0xC2] === undefined, T[0xC3]);
 check("/bʌt/ → [bʌʔ] is glottal replacement", E.analyzeWord("", "bʌt", "bʌʔ").found.includes("glottal_replacement"));
 
