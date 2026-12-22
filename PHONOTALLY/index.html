@@ -177,6 +177,7 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
   #report, #report * { visibility: visible; }
   #report { position: absolute; left: 0; top: 0; box-shadow: none; padding: 0; max-width: none; }
   #report .fill { background: none; }
+  .left, .rhead, .edited, .right > .fold, details.fold, footer, .norms-ed { display: none !important; }
 }
 
 /* layout: inputs left third, report right two thirds */
@@ -199,11 +200,14 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
 .up2 .up-row { margin-top: 6px; gap: 6px; }
 .up2 .up-row button { padding: 5px 9px; }
 .up2 .up-s { overflow-wrap: anywhere; }
+.up2 .up-s.ok { min-width: 0; white-space: normal; overflow-wrap: normal; }
+.up-s .fname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; color: var(--muted); }
+.up2 .up-row { min-width: 0; }
 .up2 details textarea { min-height: 90px; }
 .rhead { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .rhead h2 { margin: 0; }
 .rhead .rbar { margin: 0; justify-content: flex-end; }
-.rhead .rbar .msg { order: -1; }
+.rhead .rbar .msg { order: 99; flex-basis: 100%; text-align: right; min-height: 1.4em; }
 
 .up2 .up-h { justify-content: center; }
 .up2 .up-sub { text-align: center; }
@@ -756,7 +760,8 @@ function analyzeWord(gloss, tIPA, pIPA) {
   if (t.length) bump("epenthesis");
   for (let i = 0; i < t.length; i++) {
     if (t[i].kind === "C" && i + 1 < t.length && t[i + 1].kind === "C" && !(i > 0 && t[i - 1].kind === "C")) bump("coalescence");
-    if (t[i].kind === "V") bump("vowel_error");
+    // one opportunity per target vowel, a vowel and its offglide being one vowel (as in PVC)
+    if (nuc(t, i)) { bump("vowel_error"); bump("distortion"); }
     if (rhoticV(t[i])) bump("derhotacization");
     if (t[i].kind === "V" && !nuc(t, i) && !isLongVowelGlide(t, i)) bump("diphthong_reduction");
   }
@@ -849,6 +854,17 @@ function analyzeWord(gloss, tIPA, pIPA) {
         row.procs = [rhoticV(ts) && !ps.mods.includes(0x08) ? "derhotacization" : ts.base === ps.base ? "distortion" : "vowel_error"];
     }
     rows.push(row);
+  }
+  // a vowel error or a vowel distortion is counted at most once per target vowel, so a diphthong whose
+  // nucleus and offglide both change is one vowel error, matching the opportunities and PVC
+  const seenV = new Set();
+  for (const r of rows) {
+    if (!r.t || r.t.kind !== "V") continue;
+    for (const k of ["vowel_error", "distortion"]) {
+      if (!r.procs.includes(k)) continue;
+      const key = k + "@" + (r.t.syl ?? t.indexOf(r.t));
+      if (seenV.has(key)) r.procs = r.procs.filter(x => x !== k); else seenV.add(key);
+    }
   }
 
   // ---- patterns that span more than one sound ----
@@ -1137,7 +1153,7 @@ function render() {
       <div><div class="segs">${segs}</div>${notes.join("")}</div>
     </div>`;
   }).join("");
-  const nw = $("n-words"); if (nw) nw.textContent = lines.length ? `· ${lines.length} words` : "";
+  const nw = $("n-words"); if (nw) nw.textContent = lines.length ? `· ${lines.length} word${lines.length === 1 ? "" : "s"}` : "";
   updateReport();
 }
 
@@ -1156,7 +1172,7 @@ $("words").addEventListener("click", e => {
 });
 
 let t0;
-ta.addEventListener("input", () => { clearTimeout(t0); unreview(); t0 = setTimeout(() => { activeProc = null; render(); }, 200); });
+ta.addEventListener("input", () => { clearTimeout(t0); unreview(); dropUndo(); t0 = setTimeout(() => { activeProc = null; render(); }, 200); });
 let currentEx = "moderate";
 function exampleCase(key = "moderate") {
   const E = EXAMPLES[key], d = new Date();
@@ -1165,6 +1181,7 @@ function exampleCase(key = "moderate") {
   $("c-date").value = isoToday(); $("c-type").value = E.type; $("c-ref").value = E.ref;
 }
 function loadExample(key) {
+  dropUndo();
   currentEx = key;
   setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true;
   reportEdited = false; $("edited").hidden = true;
@@ -1183,6 +1200,8 @@ $("ex-pick").addEventListener("change", e => { if (e.target.value) loadExample(e
 // Undo is offered for 15 seconds.
 const CHILD_FIELDS = ["c-name", "c-dob", "c-date", "c-ref"];
 let undoClear = null;
+function dropUndo() { if (!undoClear) return; undoClear = null; clearTimeout(inmsg.t); $("in-msg").textContent = ""; }
+for (const id of CHILD_FIELDS) $(id).addEventListener("input", dropUndo);
 $("b-clear").addEventListener("click", () => {
   undoClear = { sample: ta.value, fields: CHILD_FIELDS.map(id => $(id).value), reviewed: $("c-reviewed").checked,
                 rejected: [...rejected], input: JSON.parse(JSON.stringify(INPUT)), match: [$("match").hidden, $("match").className, $("match").innerHTML],
@@ -1326,6 +1345,10 @@ function buildReport(S, I) {
   const unreadMarks = S.unread.filter(isMark), notIPA = S.unread.filter(u => !isMark(u));
   const marksWords = S.words.filter(w => w.unknown.some(isMark)).length, notIPAWords = S.words.filter(w => w.unknown.some(u => !isMark(u)));
   h.push(`<h2>Assessment procedures</h2><p>A ${esc(I.type)} sample of ${N} word${N === 1 ? "" : "s"} was transcribed in broad IPA and analyzed with an automated phonological analysis. Each production was aligned with its adult target sound by sound, weighting each pairing by the features the two sounds share and by their position in the syllable, and every substitution is described by the features that changed (place, manner and voicing). Sounds that trade places are scored as metathesis and added sounds as epenthesis. Percent Consonants Correct (PCC) was calculated over all target consonants (Shriberg &amp; Kwiatkowski, 1982); aspiration, unreleased stops and these normal American English pronunciations were counted as correct: flapped t and d, a glottal stop for t before syllabic n, dark l, r-coloured offglides, e and o for eɪ and oʊ, and the merger of ɑ and ɔ. Sounds that trade places were counted as incorrect. Percent Vowels Correct (PVC) counts a vowel and its offglide as one vowel; two vowels in a row count as one only when they form an English diphthong (aɪ, aʊ, ɔɪ, eɪ, oʊ), so lion has two syllables and piano three. Untied ts and dz were scored as two consonants (as in cats and beds), and tʃ and dʒ as affricates. Each phonological process is reported as occurrences out of opportunities, the number of targets where the process could have applied. ${(() => { const NS = activeNorms(); return NS ? `Typical ages of elimination are from ${esc(NS.name)}; a dash means no age is given for the pattern.` : "Patterns were not compared with age norms."; })()}</p>${unreadMarks.length ? `<p>${marksWords} of ${N} productions contain narrow-transcription marks this analysis does not interpret (${ipa(unreadMarks.slice(0, 10).join(" "))}${unreadMarks.length > 10 ? " …" : ""}). Those sounds were scored on their base symbol, so a distortion shown only by one of these marks is counted as correct.</p>` : ""}${notIPA.length ? `<p class="flag">${notIPAWords.length} item${notIPAWords.length === 1 ? "" : "s"} (${esc(notIPAWords.slice(0, 8).map(w => w.gloss || w.tIPA).join(", "))}${notIPAWords.length > 8 ? " …" : ""}) contain${notIPAWords.length === 1 ? "s" : ""} characters that are not IPA symbols (${esc(notIPA.slice(0, 10).join(" "))}), possibly typing errors. They were ignored; check these transcriptions.</p>` : ""}${S.ambiguous.length ? `<p>For ${S.ambiguous.length} of ${N} words (${esc(S.ambiguous.slice(0, 8).map(i => S.words[i].gloss || S.words[i].tIPA).join(", "))}${S.ambiguous.length > 8 ? " …" : ""}) more than one alignment of target and production scored equally well; one was chosen automatically, and these words should be checked by hand.</p>` : ""}`);
+  { const have = new Set(S.words.map(w => keyOf(w.gloss || "")).concat(S.noResponse.map(l => keyOf(l.gloss || ""))));
+    const miss = gaps.missing.filter(g => !have.has(keyOf(g))), extra = gaps.extra.filter(g => !have.has(keyOf(g)));
+    if (miss.length) h.push(`<p class="flag">${miss.length} expected word${miss.length === 1 ? " had" : "s had"} no production in the child's file and ${miss.length === 1 ? "was" : "were"} left out of the analysis: ${esc(miss.join(", "))}.</p>`);
+    if (extra.length) h.push(`<p class="flag">${extra.length} production${extra.length === 1 ? " had" : "s had"} no expected form and ${extra.length === 1 ? "was" : "were"} left out: ${esc(extra.join(", "))}.</p>`); }
   if (S.rejected) h.push(`<p>After reviewing the word-by-word analysis, the examiner rejected ${S.rejected} automatic process label${S.rejected === 1 ? "" : "s"}; ${S.rejected === 1 ? "it is" : "they are"} not counted below. The sounds involved are still scored as errors.</p>`);
 
   h.push(`<h2>Results</h2><h3>Consonant accuracy</h3><p>${F(H, "who")} produced ${S.correct} of ${S.consonants} target consonants correctly, a PCC of ${S.pcc.toFixed(1)}%. This falls in the <strong>${esc(S.severity)}</strong> range (Shriberg &amp; Kwiatkowski, 1982: mild 85% or above, mild–moderate 65–84%, moderate–severe 50–64%, severe below 50%).${sevCaveat(I)} ${okWords} of ${N} words ${okWords === 1 ? "was" : "were"} produced fully correctly.</p>${S.vowels ? `<p>${F(H, "who")} produced ${S.vowelsOk} of ${S.vowels} target vowels correctly (PVC ${S.pvc.toFixed(1)}%).</p>` : ""}${S.noResponse.length ? `<p>${S.noResponse.length} item${S.noResponse.length === 1 ? " had" : "s had"} no response and ${S.noResponse.length === 1 ? "was" : "were"} not scored: ${esc(S.noResponse.map(l => l.gloss || l.target).join(", "))}.</p>` : ""}`);
@@ -1523,7 +1546,10 @@ function looksSpelled(items) {
 }
 const keyOf = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
+// words in one file with no partner in the other, kept so the report can say they were left out
+const gaps = { missing: [], extra: [] };
 function mergeInputs() {
+  gaps.missing = []; gaps.extra = [];
   const E = readList(INPUT.exp.text), C = readList(INPUT.child.text);
   const notes = [], warn = [];
   let out = [];
@@ -1552,6 +1578,7 @@ function mergeInputs() {
     }
     const extra = [...pool.values()].flat().map(x => x.gloss);
     notes.push(`${out.length} words matched by word.`);
+    gaps.missing = missing; gaps.extra = extra;
     if (missing.length) warn.push(`No production for ${missing.length} expected word${missing.length === 1 ? "" : "s"}: ${missing.slice(0, 12).join(", ")}${missing.length > 12 ? "…" : ""}. Left out of the analysis.`);
     if (extra.length) warn.push(`${extra.length} production${extra.length === 1 ? " has" : "s have"} no expected form: ${extra.slice(0, 12).join(", ")}${extra.length > 12 ? "…" : ""}. Check the spelling of the word, or add it to the expected file.`);
   } else {
@@ -1575,10 +1602,12 @@ function applyInputs() {
   else if (!partial && !INPUT.exp.text && !INPUT.child.text) m.hidden = true;
 }
 function setInput(which, text, name) {
+  if (text) dropUndo();
   INPUT[which] = { text, name };
   const n = readList(text).length, s = $(which === "exp" ? "s-exp" : "s-child");
   s.className = "up-s " + (n ? "ok" : "bad");
-  s.textContent = text ? `${name ? name + ": " : ""}${n} line${n === 1 ? "" : "s"} read` : "or drop here";
+  s.innerHTML = text ? `${n} line${n === 1 ? "" : "s"} read${name ? `<span class="fname">${esc(name)}</span>` : ""}` : "or drop here";
+  s.title = text ? s.textContent : "";
   if (!text) s.className = "up-s";
   applyInputs();
 }

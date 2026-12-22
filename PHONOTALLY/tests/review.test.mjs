@@ -98,6 +98,17 @@ for (const q of ["'", "’"]) {
 }
 check("' and ˈ give the same analysis", JSON.stringify(E.analyzeWord("", "'dɑli'haʊs", "'dɑli'haʊ").found) === JSON.stringify(E.analyzeWord("", "ˈdɑliˈhaʊs", "ˈdɑliˈhaʊ").found));
 
+// ---- vowel counts agree with PVC; distortions are counted over consonants and vowels -------
+{
+  const T = [L("spoon", "spun", "pun"), L("spoon2", "spun", "buːn"), L("rabbit", "ˈɹæbɪt", "ˈwæbɪt"), L("cup", "kʌp", "tʌp"),
+             L("sun", "sʌn", "tun"), L("cat", "kæt", "dæ"), L("truck", "tɹʌk", "twʌt"), L("edge", "ˈdɑliˈhaʊs", "ˈd͡zpʎiˈʔaʊʔ")];
+  const S = E.analyzeSample(T), P = k => S.procs.find(p => p.key === k);
+  check("vowel-error opportunities equal PVC's target vowels (a diphthong is one vowel)", P("vowel_error").of === S.vowels && S.vowels === 11, `${P("vowel_error").of} vs ${S.vowels}`);
+  check("a vowel distortion is counted over consonants and vowels", P("distortion").n === 1 && P("distortion").of === S.consonants + S.vowels, `${P("distortion").n}/${P("distortion").of}`);
+  const w = E.analyzeWord("", "haʊs", "hɔɪs");
+  check("a diphthong whose nucleus and offglide both change is one vowel error", w.found.filter(k => k === "vowel_error").length === 1, w.found.join(","));
+}
+
 // ---- CSV export -------------------------------------------------------------------------------
 const csv = E.wordCSV(E.analyzeSample([...sample, L("sun", "sʌn", "NR")], new Set([idCat])));
 const rows = csv.replace(/^\ufeff/, "").trim().split("\r\n");
