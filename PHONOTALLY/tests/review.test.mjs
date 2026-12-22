@@ -89,6 +89,15 @@ check("editing the line drops its rejection", S5.rejected === 0 && S5.words[0].f
 const S6 = E.analyzeSample(sample, new Set([idCat, E.labelId(base.words[1], base.words[1].rows.findIndex(r => r.procs.includes("velar_fronting")), "velar_fronting")]));
 check("rejecting every velar-fronting label removes the process", !proc(S6, "velar_fronting") && S6.rejected === 2);
 
+// ---- typed apostrophes read as stress -------------------------------------------------------
+for (const q of ["'", "’"]) {
+  const w = E.analyzeWord("", `bə${q}nænə`, `${q}nænə`);
+  check(`${q} is read as primary stress (no unrecognized symbols)`, w.unknown.length === 0 && w.stressKnown, w.unknown.join(" "));
+  check(`with ${q} for stress, banana → nana is weak syllable deletion from the marks, not an estimate`,
+    w.found.includes("weak_syllable_deletion") && !w.wsdEstimated);
+}
+check("' and ˈ give the same analysis", JSON.stringify(E.analyzeWord("", "'dɑli'haʊs", "'dɑli'haʊ").found) === JSON.stringify(E.analyzeWord("", "ˈdɑliˈhaʊs", "ˈdɑliˈhaʊ").found));
+
 // ---- CSV export -------------------------------------------------------------------------------
 const csv = E.wordCSV(E.analyzeSample([...sample, L("sun", "sʌn", "NR")], new Set([idCat])));
 const rows = csv.replace(/^\ufeff/, "").trim().split("\r\n");
