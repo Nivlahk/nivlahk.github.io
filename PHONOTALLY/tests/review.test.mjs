@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
+// the page imports the NEFS library (../NEFS/js/nefs.mjs); the engine runs with the same copy
+import * as nefs from "../../NEFS/js/nefs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, "..", "index.html"), "utf8");
@@ -17,8 +19,8 @@ const src = slice("const NEFS_TABLE", "\nconst ta = document.getElementById")
   + "\nconst PNAME = Object.fromEntries(PROCESSES.map(([k, n]) => [k, n]));\n"
   + slice("function wordChanges(w)", "\nfunction caseInfo()")
   + slice("const csvCell", '\n$("b-csv")')
-  + "\n;({ analyzeWord, analyzeSample, labelId, aptctDistance, aptTokens, wordCSV, csvCell });";
-const E = vm.runInNewContext(src, {});
+  + "\n;({ analyzeWord, analyzeSample, labelId, aptctDistance, aptTokens, wordCSV, csvCell, vowelFeats, place, NEFS_TABLE });";
+const E = vm.runInNewContext(src, { nefs });
 
 let pass = 0, fail = 0;
 const check = (name, cond, detail = "") => { if (cond) pass++; else { fail++; console.log(`FAIL  ${name}${detail ? "  — " + detail : ""}`); } };
@@ -108,6 +110,17 @@ check("' and ˈ give the same analysis", JSON.stringify(E.analyzeWord("", "'dɑl
   const w = E.analyzeWord("", "haʊs", "hɔɪs");
   check("a diphthong whose nucleus and offglide both change is one vowel error", w.found.filter(k => k === "vowel_error").length === 1, w.found.join(","));
 }
+
+// ---- PhonoTally's own scoring tables agree with the NEFS library -----------------------------
+for (const [b] of nefs.TABLE) {
+  const f = nefs.features(b);
+  if (f.region !== "vowel") continue;
+  const v = E.vowelFeats(b);
+  check(`vowel 0x${b.toString(16)} (${nefs.TABLE.get(b)}): height, backness and rounding match the library`,
+    v.height === f.height && v.front === f.backness && v.round === f.rounded, JSON.stringify([v, f]));
+}
+check("ɥ is labial-palatal (spec §4), as the library says", E.place(0x2A) === "labial-palatal", E.place(0x2A));
+check("the engine uses the library's table", Object.keys(E.NEFS_TABLE).length === nefs.TABLE.size && nefs.VERSION === "1.0.0");
 
 // ---- CSV export -------------------------------------------------------------------------------
 const csv = E.wordCSV(E.analyzeSample([...sample, L("sun", "sʌn", "NR")], new Set([idCat])));

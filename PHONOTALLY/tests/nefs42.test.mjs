@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
+// the page imports the NEFS library (../NEFS/js/nefs.mjs); the engine runs with the same copy
+import * as nefs from "../../NEFS/js/nefs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 function loadEngine(file) {
@@ -13,7 +15,7 @@ function loadEngine(file) {
   const start = html.indexOf("const NEFS_TABLE");
   const end = html.indexOf("\nconst ta = document.getElementById");
   if (start < 0 || end < 0) throw new Error(`could not find the engine in ${file}`);
-  return vm.runInNewContext(html.slice(start, end) + "\n;({ analyzeWord, analyzeSample, toBytes, EXAMPLES, EXAMPLE, NEFS_TABLE });", {});
+  return vm.runInNewContext(html.slice(start, end) + "\n;({ analyzeWord, analyzeSample, toBytes, EXAMPLES, EXAMPLE, NEFS_TABLE });", { nefs });
 }
 const E = loadEngine(join(here, "..", "index.html"));
 let pass = 0, fail = 0;

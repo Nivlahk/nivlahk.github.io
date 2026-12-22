@@ -336,20 +336,21 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
   <footer>Runs entirely in your browser; nothing you enter is sent anywhere. Results support clinical judgement and are not a diagnosis. Built on the NEFS 1.0 phoneme encoding: every sound is one byte whose high nibble is its place and whose low nibble is its manner and voicing, so a substitution is read directly as the features that changed. Severity bands for percent consonants correct follow Shriberg and Kwiatkowski (1982). Weak syllable deletion uses the stress marks ˈ and ˌ when the target has them; for unmarked words it falls back to counting vowels, and the word is labelled as an estimate.</footer>
 </div>
 
-<script>
-// generated from nefs_converter_v4.py (NEFS 1.0)
-const NEFS_TABLE={"0": "ˈ", "1": "̘", "2": "ˌ", "3": "̙", "4": "̝", "5": "̞", "6": "̟", "7": "̠", "8": "˞", "9": "̈", "10": "̤", "11": "̰", "12": "̬", "13": "̥", "14": "̚", "15": " ", "16": "β", "17": "ɸ", "18": "b", "19": "p", "20": "ɓ", "21": "ʘ", "23": "ʍ", "24": "m", "25": "w", "27": "ʙ", "30": "ʷ", "31": ".", "32": "v", "33": "f", "34": "b͡v", "35": "p͡f", "40": "ɱ", "41": "ʋ", "42": "ɥ", "44": "ⱱ", "46": "̼", "48": "ð", "49": "θ", "50": "d̪͡ð", "51": "t̪͡θ", "53": "ǀ", "62": "̪", "63": "̆", "64": "z", "65": "s", "66": "d", "67": "t", "68": "ɗ", "69": "ǁ", "70": "ɮ", "71": "ɬ", "72": "n", "73": "ɹ", "74": "l", "75": "r", "76": "ɾ", "77": "ɺ", "78": "̺", "79": "ː", "80": "ʒ", "81": "ʃ", "82": "d͡ʒ", "83": "t͡ʃ", "85": "ǃ", "86": "ʑ", "87": "ɕ", "94": "̃", "95": "˥", "96": "ʐ", "97": "ʂ", "98": "ɖ", "99": "ʈ", "100": "ᶑ", "104": "ɳ", "105": "ɻ", "106": "ɭ", "108": "ɽ", "110": "̹", "111": "˦", "112": "ʝ", "113": "ç", "114": "ɟ", "115": "c", "116": "ʄ", "117": "ǂ", "119": "ɧ", "120": "ɲ", "121": "j", "122": "ʎ", "126": "ʲ", "127": "˧", "128": "ɣ", "129": "x", "130": "ɡ", "131": "k", "132": "ɠ", "136": "ŋ", "137": "ɰ", "138": "ʟ", "142": "ˠ", "143": "˨", "144": "ʁ", "145": "χ", "146": "ɢ", "147": "q", "148": "ʛ", "152": "ɴ", "155": "ʀ", "158": "̜", "159": "˩", "160": "ʕ", "161": "ħ", "164": "i", "165": "e", "166": "ɛ", "167": "a", "168": "ɪ", "169": "0", "170": "A", "171": "D♯", "173": "Mk", "174": "ˤ", "175": "˩˥", "176": "ʢ", "177": "ʜ", "179": "ʡ", "180": "y", "181": "ø", "182": "œ", "183": "ɶ", "184": "ʏ", "185": "1", "186": "A♯", "187": "E", "189": "Au", "190": "ʼ", "191": "˥˩", "192": "ɦ", "193": "h", "195": "ʔ", "196": "ɨ", "197": "ɘ", "198": "ɜ", "199": "ä", "200": "æ", "201": "2", "202": "B", "203": "F", "205": "Vc", "206": "ˀ", "207": "˦˥", "208": "ʱ", "210": "͈", "211": "͉", "212": "ʉ", "213": "ɵ", "214": "ɞ", "215": "ɒ̈", "216": "ɐ", "217": "3", "218": "C", "219": "F♯", "221": "Ef", "222": "ʰ", "223": "˩˨", "224": "̩", "225": "̯", "226": "ˑ", "227": "ꜛ", "228": "ɯ", "229": "ɤ", "230": "ʌ", "231": "ɑ", "232": "ʊ", "233": "4", "234": "C♯", "235": "G", "238": "̽", "239": "˧˦˧", "240": "↗", "241": "‖", "242": "|", "243": "↘", "244": "u", "245": "o", "246": "ɔ", "247": "ɒ", "248": "ə", "249": "5", "250": "D", "251": "G♯", "254": "̻", "255": "ꜜ"};
-const NEFS_CANON={"ȶ": "c̟", "ȡ": "ɟ̟", "ȵ": "ɲ̟", "ȴ": "ʎ̟", "ʨ": "tɕ", "ʥ": "dʑ", "ʦ": "ts", "ʣ": "dz", "ʧ": "tʃ", "ʤ": "dʒ", "̊": "̥", "ʆ": "ʃʲ", "ʓ": "ʒʲ", "ɫ": "lˠ", "ɚ": "ə˞", "ɝ": "ɜ˞", "͡": "", "͜": "", "↓": "ꜜ", "ᶣ": "ʷʲ", "R": "r"};
-// Spec v4.2 §8.2: six affricates have a byte of their own; analysis reads them as stop + fricative
-// (the components the spec's exception table gives). Every other affricate is a profile pair: two bytes.
-const AFF_BYTE = { "tʃ": 0x53, "dʒ": 0x52, "pf": 0x23, "bv": 0x22, "t̪θ": 0x33, "d̪ð": 0x32 };
-const AFF_PARTS = { 0x53: [0x43, 0x51], 0x52: [0x42, 0x50], 0x23: [0x13, 0x21], 0x22: [0x12, 0x20],
-                    0x33: [0x43, 0x31], 0x32: [0x42, 0x30] };
+<script type="module">
+// The NEFS layer comes from the NEFS library (github.com/Nivlahk/nefsa, js/nefs.mjs, copied to /NEFS/js/):
+// the byte table, the spelling variants of spec §10.1, byte classes, voicing and place with the spec's
+// exception tables. PhonoTally adds only an English clinical profile on top (see canonicalize and toBytes).
+import * as nefs from "../NEFS/js/nefs.mjs";
+const NEFS_TABLE = Object.fromEntries(nefs.TABLE);
+// Spec §8.2: six affricates have a byte of their own; analysis reads them as stop + fricative (their
+// components, from the library). Every other affricate is a profile pair: two bytes.
+const AFF_PARTS = Object.fromEntries(nefs.AFFRICATE_BYTES);
+const AFF_BYTE = Object.fromEntries([...nefs.AFFRICATE_BYTES.keys()].map(b => [nefs.TABLE.get(b).normalize("NFD").replace("\u0361", ""), b]));
 // English profile pairs: tied t͡s d͡z (pizza, Zeit) and, for non-English samples, t͡ɕ d͡ʑ ʈ͡ʂ ɖ͡ʐ
 const NEFS_AFF = { "ts": [0x43, 0x41], "dz": [0x42, 0x40], "tɕ": [0x43, 0x57], "dʑ": [0x42, 0x56],
                    "tʂ": [0x43, 0x61], "dʐ": [0x42, 0x60] };
 
-// NEFS phonological analysis engine. Depends on nefs_data.js (generated from the v4 converter).
+// NEFS phonological analysis engine.
 
 const IPA2B = {};
 for (const [b, s] of Object.entries(NEFS_TABLE)) IPA2B[s.normalize("NFD")] = +b;
@@ -361,12 +362,11 @@ const VOWEL_CHARS = "iyɨʉɯuɪʏʊeøɘɵɤoəɛœɜɞʌɔæɐaɶäɑɒ";
 // A tie bar (t͡s, or a ligature such as ʦ) is kept as TIE so toBytes can tell an affricate from a
 // stop + fricative cluster: /kæts/ has a cluster, /ˈpɪt͡sə/ an affricate.
 const TIE = "";
-const LIGATURE = { "ʦ": "ts", "ʣ": "dz", "ʧ": "tʃ", "ʤ": "dʒ", "ʨ": "tɕ", "ʥ": "dʑ" };
 function canonicalize(s) {
-  s = s.normalize("NFD").replace(/[͜͡]/g, TIE);
-  for (const [k, v] of Object.entries(LIGATURE)) s = s.split(k).join(v[0] + TIE + v[1]);
-  for (const [k, v] of Object.entries(NEFS_CANON)) s = s.split(k).join(v);
-  s = s.normalize("NFD").replace(/t\u0320ʃ/g, "tʃ").replace(/d\u0320ʒ/g, "dʒ");
+  // spec §10.1 from the library: NFD, ligatures (ʦ ʧ ʨ …) and withdrawn letters (ɫ ɚ ʆ …) to official IPA,
+  // tʃ dʒ t̠ʃ d̠ʒ tied, ↓ ↑ to ꜜ ꜛ, g to ɡ; the tie bar is then kept as TIE so toBytes can tell an affricate
+  // from a cluster
+  s = nefs.canonicalize(s).replace(/\u0361/g, TIE);
   // Spellings that mean the same thing in broad transcription of English:
   // /r/ is the approximant ɹ; a syllabic consonant is schwa plus the consonant ([ˈbʌtn̩] = /ˈbʌtən/);
   // əɹ and ɜɹ with no vowel after them are the r-coloured vowels ɚ and ɝ.
@@ -376,35 +376,19 @@ function canonicalize(s) {
   return s;
 }
 
-function classify(b) {
-  if (b === 0x0F) return "silence";
-  const lo = b & 15, hi = b >> 4;
-  if (lo === 0xF) return "tone";
-  if (lo === 0xE || hi === 0) return "diacritic";
-  if (hi >= 0xE && lo <= 3) return "stress";
-  if (hi === 0xD && lo <= 3) return "diacritic";
-  if (hi >= 0xA && lo >= 0xC && lo <= 0xD) return "effects";
-  if (hi >= 0xA && lo >= 9 && lo <= 0xB) return "pitch";
-  if (hi >= 0xA && lo >= 4 && lo <= 8) return "vowel";
-  return "consonant";
-}
+const classify = nefs.classifyByte;
 
 // ---- consonant features read straight off the byte -------------------------
 const PLACE = ["", "bilabial", "labiodental", "dental", "alveolar", "postalveolar", "retroflex",
   "palatal", "velar", "uvular", "pharyngeal", "epiglottal", "glottal"];
-const PLACE_OVERRIDE = { 0x56: "alveolo-palatal", 0x57: "alveolo-palatal", 0x77: "palatal-velar", 0x17: "labial-velar" };
-function place(b) { return PLACE_OVERRIDE[b] || PLACE[b >> 4] || "?"; }
+// place with the spec's exception table (ɕ ʑ alveolo-palatal, ɧ palatal-velar, ʍ labial-velar, ɥ labial-palatal)
+function place(b) { return nefs.features(b).place || PLACE[b >> 4] || "?"; }
 const segPlace = s => s.second != null ? place(s.second) : place(s.base);
 function manner(b) {
   return ["fricative", "fricative", "stop", "stop", "implosive", "click", "fricative", "fricative",
           "nasal", "approximant", "lateral", "trill", "tap", "lateral flap"][b & 15] || "?";
 }
-function voiced(b) {
-  if (classify(b) === "vowel") return true;
-  const lo = b & 15;
-  if (lo <= 7) return lo % 2 === 0;            // obstruent rows: bit 0 is voicing
-  return true;                                 // sonorant rows
-}
+const voiced = nefs.isVoiced;   // bit 0 in the obstruent rows; sonorants and vowels are voiced
 const LIQUIDS = new Set([0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x69, 0x6A, 0x6C]);   // ɹ l r ɾ ɺ ɻ ɭ ɽ
 const GLIDES = new Set([0x19, 0x79, 0x2A]);                           // w j ɥ
 const SIBILANTS = new Set([0x40, 0x41, 0x50, 0x51]);                   // z s ʒ ʃ
