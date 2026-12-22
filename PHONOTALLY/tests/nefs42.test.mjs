@@ -31,6 +31,8 @@ check("0xFF is ꜜ downstep", T[0xFF] === "ꜜ", T[0xFF]);
 check("0xF0 is ↗ global rise", T[0xF0] === "↗", T[0xF0]);
 check("0x64 is ᶑ", T[0x64] === "ᶑ", T[0x64]);
 check("0x53 is t͡ʃ", T[0x53] === "t͡ʃ", T[0x53]);
+check("0xC3 is ʔ", T[0xC3] === "ʔ" && T[0xC2] === undefined, T[0xC3]);
+check("/bʌt/ → [bʌʔ] is glottal replacement", E.analyzeWord("", "bʌt", "bʌʔ").found.includes("glottal_replacement"));
 
 // ---- affricate processes ------------------------------------------------------------------
 const W = (t, p) => E.analyzeWord("", t, p);
