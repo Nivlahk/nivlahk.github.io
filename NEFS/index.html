@@ -50,7 +50,7 @@
         "Assign a radical to every phonetic feature slot",
         "Draw special symbols for individual sounds",
         "Preview every IPA sound in your script",
-        "Score a script on three tests: atomic, easy to write, easy to read",
+        "Score a script on five tests: atomic, easy to write, easy to read, faithful, easy to learn",
         "Write text in your script",
         "Export SVG, PNG, and installable .ttf fonts",
         "Import and export script definitions"
@@ -237,6 +237,21 @@
   .fixes .lk:focus-visible,.schow summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
   .schow{margin-top:16px;color:var(--dim);font-size:15px;}
   .schow summary{cursor:pointer;color:var(--gold);margin-bottom:10px;}
+  .score .bar b.en{background:var(--verm);}
+  .score .vs i{font-style:normal;color:var(--verm);}
+  .rwrap{overflow-x:auto;}
+  table.real{border-collapse:collapse;width:100%;font-size:15px;}
+  table.real th,table.real td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;}
+  table.real thead th{font-family:'Fraunces';font-weight:500;font-size:13px;color:var(--dim);}
+  table.real tbody th{font-weight:500;white-space:nowrap;}
+  table.real tbody th small{display:block;font-size:13px;font-weight:400;color:var(--faint);}
+  table.real .sm{font-size:20px;white-space:nowrap;color:var(--dim);font-family:'Noto Sans','Noto Sans Devanagari','Noto Sans Bengali','Noto Sans Telugu','Noto Sans Tamil',system-ui,sans-serif;}
+  table.real .n{min-width:88px;}
+  table.real .n span{display:inline-block;width:2em;font-variant-numeric:tabular-nums;}
+  table.real .n i{display:inline-block;height:6px;border-radius:3px;background:var(--gold);opacity:.75;vertical-align:middle;}
+  table.real tr.me{background:color-mix(in srgb,var(--gold) 10%,transparent);}
+  table.real tr.me th{color:var(--gold);}
+  @media(max-width:620px){table.real th,table.real td{padding:7px 5px;} table.real .sm{display:none;} table.real .n{min-width:0;} table.real .n i{display:none;} table.real tbody th{white-space:normal;}}
   .assignscore{font-size:15px;color:var(--dim);margin:10px 0 0;}
   @media (prefers-reduced-motion: reduce){.score .bar i{transition:none;}}
 
@@ -368,7 +383,7 @@
   <span class="secnum">I &middot; The scorecard</span>
   <h2>Is it a good script?</h2>
   <div class="rule"></div>
-  <p>Three tests, scored from the strokes themselves. The scores change as you draw.</p>
+  <p>Five tests, scored from the strokes themselves. The scores change as you draw.</p>
   <div class="toolbar" role="group" aria-label="Which sounds to score" id="scSets" style="margin-bottom:18px">
     <button class="btn on" type="button" data-set="all" aria-pressed="true">Every IPA sound</button>
     <button class="btn" type="button" data-set="en" aria-pressed="false">English</button>
@@ -376,11 +391,16 @@
     <span id="scSetNote" style="color:var(--faint);font-size:14px"></span>
   </div>
   <div class="scores" id="scCards"></div>
+  <h3 style="margin-top:34px">Next to the world's ten most used scripts</h3>
+  <div class="rwrap"><table class="real" id="scReal"></table></div>
   <details class="schow"><summary>How the scores work</summary>
-    <p><b>Atomic.</b> The share of sounds where every feature can be read from its own stroke. A sound loses its point if it has a special symbol, if one of its strokes is hidden under the others, or if two choices in the same slot look the same.</p>
-    <p><b>Easy to write.</b> One stroke per sound scores 100, and each extra stroke on average takes off 20. A line with corners is one stroke, because the pen never lifts. Strokes that stick out of the square, or are much thicker or thinner than the rest, take off up to 20 more.</p>
+    <p><b>Atomic.</b> The share of features you can read off the glyphs. A feature is lost when its stroke is hidden under the others, or when it looks the same as another choice in its slot. A special symbol loses all of its sound's features.</p>
+    <p><b>Easy to write.</b> This counts what the hand does. A line, or a curve up to half a circle, is one move. A corner or a change of direction starts another. Every stroke adds one more for putting the pen down, so a dot costs as much as a line. Moves cost more in a crowded glyph, where the pen has to aim. One plain line per sound scores 100, and each extra unit of work takes off 10. Strokes that stick out of the square, or are much thicker or thinner than the rest, take off up to 20 more. In the English view, common sounds count for more.</p>
     <p><b>Easy to read.</b> Each glyph is compared with its closest look-alike, with a little room for sloppy placement. 100 means every glyph stands as far from its look-alike as a typical lowercase Latin letter does. That yardstick is the middle value over four common fonts, measured the same way. A script with more glyphs has a harder time here.</p>
-    <p>The scores cover single sounds. Marks, tones and syllable dots aren't counted, and shape is only part of reading: practice matters too.</p>
+    <p><b>Faithful.</b> See a glyph and guess the sound; hear a sound and guess the glyph. The score is how often the best guess is right, averaged over both directions. In your script, only blank or identical glyphs lose points.</p>
+    <p><b>Easy to learn.</b> How many things you have to memorize. Ten or fewer scores 100, 3,000 scores 0, and each doubling takes off about 12. In your script that is one for each feature stroke and one for each special symbol.</p>
+    <p><b>The ten real scripts.</b> Each is scored on one language, named in the table. <b>Atomic</b> is judged by hand: a feature counts when adding one mark, or flipping the letter, changes only that feature, like Latin p and b. <b>Write</b> is traced by computer from the Universal Declaration of Human Rights, per spoken sound. Print letters in a font aren't handwriting, so read it as good to about 10 points. <b>Read</b> uses the Noto Sans fonts at one size: the basic letters, or the 3,000 most common characters for Chinese. <b>Faithful</b> comes from about 5,000 words per language with their Wiktionary pronunciations, one letter at a time, so it doesn't credit rules like silent e; Chinese uses a pinyin dictionary. <b>Learn</b> is a rough count of letters, vowel signs, capitals that change shape and common joined forms.</p>
+    <p>The scores for your script cover single sounds. Marks, tones and syllable dots aren't counted, and shape is only part of reading: practice matters too.</p>
   </details>
 </section>
 
@@ -1502,7 +1522,7 @@ document.addEventListener('keydown', e => {
    ====================================================================== */
 const status = t => { document.getElementById('status').textContent = t; };
 document.getElementById('sname').addEventListener('input', e => {
-  SCRIPT.name = e.target.value.trim().slice(0, 60) || 'My Tessera'; save();
+  SCRIPT.name = e.target.value.trim().slice(0, 60) || 'My Tessera'; save(); scheduleScores();
 });
 document.getElementById('bExport').onclick = () => {
   dl(new Blob([JSON.stringify(SCRIPT, null, 1)], { type: 'application/json' }), fileBase() + '.json');
@@ -1672,6 +1692,8 @@ const SC_LIMIT = 4;            // strokes a sound should stay within
 const SC_LATIN = 0.09;         // typical distance from a lowercase Latin letter to its closest look-alike
 const SC_CLOSE = 0.035;        // about as close as Latin b and h
 const SC_EN = [...'pbtdkgmnŋfvθðszʃʒhlɹjwiɪeɛæɑɔoʊuʌə'];
+// how often each of those turns up in a thousand sounds of running English
+const SC_EN_FREQ = [19, 17, 72, 44, 29, 8, 27, 66, 10, 17, 19, 4, 28, 45, 25, 12, 6, 12, 36, 63, 9, 19, 31, 90, 15, 26, 47, 18, 16, 12, 22, 20, 23, 94];
 function scSounds(){
   const extra = Object.keys(SCRIPT.special).filter(k => !DATA.symbols[k]);
   if (SC.set === 'en') return SC_EN.concat(extra.filter(k => [...k].every(c => SC_EN.includes(c))));
@@ -1691,7 +1713,7 @@ function scCovered(rad, others){   // share of a radical's line that lies under 
   return P.filter(p => Q.some(q => (p[0]-q[0])**2 + (p[1]-q[1])**2 < 36)).length / P.length;
 }
 function scAtomic(chs){
-  const twin = {}, fails = [];
+  const twin = {}, fails = []; let all = 0, lost = 0;
   for (const t of ['C','V']) for (const sl of SLOTS[t]) for (const v of sl.values){
     const sg = sigOf(SCRIPT.rad[v.key] || []);
     if (sl.values.length === 1){ if (!sg) twin[v.key] = ''; continue; }
@@ -1699,38 +1721,84 @@ function scAtomic(chs){
     if (o) twin[v.key] = o.key;
   }
   for (const ch of chs){
-    if (SCRIPT.special[ch]){ fails.push({ ch, why: 'has its own symbol, so its features don\u2019t show', edit: ch }); continue; }
-    const keys = scKeys(ch), tw = keys.find(k => k in twin);
-    if (tw){ fails.push({ ch, why: twin[tw] ? `${scName(tw)} looks the same as ${scName(twin[tw])}` : `${scName(tw)} has no stroke`, key: tw }); continue; }
+    const keys = scKeys(ch), n = Math.max(1, keys.length); all += n;
+    if (SCRIPT.special[ch]){ lost += n; fails.push({ ch, why: 'has its own symbol, so its features don\u2019t show', edit: ch }); continue; }
+    const bad = [];
     for (const k of keys){
+      if (k in twin){ bad.push({ k, why: twin[k] ? `${scName(k)} looks the same as ${scName(twin[k])}` : `${scName(k)} has no stroke` }); continue; }
       const rad = SCRIPT.rad[k] || []; if (!rad.length) continue;
       const rest = keys.filter(x => x !== k && (SCRIPT.rad[x] || []).length);
       if (rest.length && scCovered(rad, rest.flatMap(x => SCRIPT.rad[x])) > .9){
         const by = rest.find(x => scCovered(rad, SCRIPT.rad[x]) > .9);
-        fails.push({ ch, why: `${scName(k)} is hidden under ${by ? scName(by) : 'the other strokes'}`, key: k }); break;
+        bad.push({ k, why: `${scName(k)} is hidden under ${by ? scName(by) : 'the other strokes'}` });
       }
     }
+    lost += bad.length; if (bad.length) fails.push({ ch, why: bad[0].why, key: bad[0].k });
   }
-  return { score: chs.length ? 100 * (chs.length - fails.length) / chs.length : 0, fails };
+  return { score: all ? 100 * (all - lost) / all : 0, fails };
 }
-/* 2 · easy to write */
+/* 2 · easy to write: the work the hand does. Each line, or curve up to half a circle, is one move; a corner or a
+   change of direction starts another; every stroke adds one for putting the pen down. Moves cost more in a crowded glyph (Fitts's law). */
 const scWidth = s => s.k === 'p' ? s.w : (CEN[s.id] && CEN[s.id].w) || null;
+const scMoveCache = new Map();
+function scMoves(st){
+  const key = strokeKey(st); if (scMoveCache.has(key)) return scMoveCache.get(key);
+  const w = scWidth(st) || 13, P = dwStrokePoints(st), solid = st.k === 's' && CEN[st.id] && CEN[st.id].solid;
+  let L = 0; const at = [0]; for (let i = 1; i < P.length; i++) at.push(L += Math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]));
+  let m = 1;
+  if (!solid && P.length > 2 && L >= 2.2 * w){
+    const n = Math.max(3, Math.floor(L / (w * .55))), Q = []; let j = 1;
+    for (let i = 0; i < n; i++){
+      const t = L * i / (n - 1); while (j < P.length - 1 && at[j] < t) j++;
+      const k = (t - at[j-1]) / ((at[j] - at[j-1]) || 1); Q.push([P[j-1][0] + (P[j][0] - P[j-1][0]) * k, P[j-1][1] + (P[j][1] - P[j-1][1]) * k]);
+    }
+    const ang = Q.slice(1).map((q, i) => Math.atan2(q[1] - Q[i][1], q[0] - Q[i][0])), R = Math.PI / 180;
+    const d = ang.slice(1).map((v, i) => { let x = v - ang[i]; while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return x; });
+    let turn = 0;
+    for (let i = 0; i < d.length; i++){
+      if (i > 0 && i < d.length - 1 && Math.abs(d[i] + (d[i+1] || 0)) > 50 * R){ m++; turn = 0; i += 2; continue; }
+      if (turn * d[i] < 0 && Math.abs(d[i]) > .12 && Math.abs(turn) > 50 * R){ m++; turn = 0; }
+      turn += d[i];
+      if (Math.abs(turn) > 200 * R){ m++; turn = 0; }
+    }
+  }
+  const out = { m, len: solid ? w : Math.max(w, L) }; scMoveCache.set(key, out); return out;
+}
+function scWork(strokes){
+  if (!strokes.length) return { cost: 0, moves: 0, pens: 0 };
+  let moves = 0, ink = 0; for (const x of strokes){ const r = scMoves(x); moves += r.m; ink += r.len / 112; }
+  return { moves, pens: strokes.length, cost: strokes.length + moves * Math.log2(1 + ink * ink / moves) };   // move length over the gap between lines
+}
 function scOut(s){
   const r = (scWidth(s) || 0) / 2;
   return dwStrokePoints(s).some(p => p[0] - r < -5 || p[1] - r < -5 || p[0] + r > 105 || p[1] + r > 105);
 }
+const scWriteScore = cost => Math.max(0, Math.min(100, 100 - 10 * (cost - 2)));
 function scWrite(chs){
-  const list = chs.map(ch => ({ ch, st: glyphOf(ch) })), ws = list.flatMap(g => g.st.map(scWidth)).filter(Boolean).sort((a, b) => a - b);
-  const mid = ws[ws.length >> 1] || 13;
+  const list = chs.map(ch => { const st = glyphOf(ch); return Object.assign({ ch, st, n: st.length }, scWork(st)); });
+  const ws = list.flatMap(g => g.st.map(scWidth)).filter(Boolean).sort((a, b) => a - b), mid = ws[ws.length >> 1] || 13;
   const odd = [];
   for (const g of list){
-    g.n = g.st.length;
     const out = g.st.some(scOut), wt = g.st.some(s => { const w = scWidth(s); return w && s.p?.length !== 1 && (w > mid * 1.5 || w < mid / 1.5); });
     if (out || wt) odd.push({ ch: g.ch, why: out ? 'sticks out of the square' : 'mixes thick and thin strokes' });
   }
-  const avg = list.length ? list.reduce((a, g) => a + g.n, 0) / list.length : 0;
-  return { score: list.length ? Math.max(0, Math.min(100, 100 - 20 * (Math.max(1, avg) - 1) - 20 * odd.length / list.length)) : 0,
-           avg, odd, over: list.filter(g => g.n > SC_LIMIT).sort((a, b) => b.n - a.n) };
+  const often = g => SC.set === 'en' ? SC_EN_FREQ[SC_EN.indexOf(g.ch)] || 1 : 1, all = list.reduce((a, g) => a + often(g), 0);
+  const mean = k => all ? list.reduce((a, g) => a + g[k] * often(g), 0) / all : 0;
+  return { score: list.length ? Math.max(0, scWriteScore(mean('cost')) - 20 * odd.length / list.length) : 0,
+           moves: mean('moves'), pens: mean('pens'), cost: mean('cost'), odd, hard: list.slice().sort((a, b) => b.cost - a.cost).slice(0, 3), over: list.filter(g => g.n > SC_LIMIT).length };
+}
+/* 4 · faithful: see a glyph, know the sound; hear a sound, know the glyph */
+function scFaithful(chs){
+  const by = new Map(); let blank = 0;
+  for (const ch of chs){ const sg = sigOf(glyphOf(ch)); if (!sg) blank++; if (!by.has(sg)) by.set(sg, []); by.get(sg).push(ch); }
+  const same = [...by.entries()].filter(([sg, l]) => !sg || l.length > 1).map(([sg, l]) => ({ blank: !sg, l })), n = chs.length || 1;
+  return { score: chs.length ? 50 * ((by.size - (blank ? 1 : 0)) / n + (n - blank) / n) : 0, same };
+}
+/* 5 · easy to learn: how many things there are to memorize, on a doubling scale */
+const scLearnScore = n => Math.max(0, Math.min(100, 100 - 100 * Math.log(Math.max(10, n) / 10) / Math.log(300)));
+function scLearn(chs){
+  const own = chs.filter(c => SCRIPT.special[c]), parts = new Set(chs.filter(c => !SCRIPT.special[c]).flatMap(scKeys).filter(k => (SCRIPT.rad[k] || []).length));
+  return { score: chs.length ? scLearnScore(parts.size + own.length) : 0, parts: parts.size, own };
 }
 /* 3 · easy to read: blurred pictures of the glyphs, compared with each other */
 const SC_N = 32, scCv = document.createElement('canvas'); scCv.width = scCv.height = SC_N;
@@ -1800,15 +1868,48 @@ function scRead(chs){
   }
   return { score: chs.length ? 100 * sum / chs.length : 0, pairs: list, groups };
 }
-function scAll(){ const chs = scSounds(); return { n: chs.length, atomic: scAtomic(chs), write: scWrite(chs), read: scRead(chs) }; }
+function scAll(){ const chs = scSounds(); return { n: chs.length, atomic: scAtomic(chs), write: scWrite(chs), read: scRead(chs), faith: scFaithful(chs), learn: scLearn(chs) }; }
 function scBaseline(){               // plain Tessera on the same sounds, for the tick on each bar
   const id = SC.set + (SC.set === 'text' ? scSounds().join() : '');
   if (!SC.base[id]){ const mine = SCRIPT; SCRIPT = freshScript(); try { SC.base[id] = scAll(); } finally { SCRIPT = mine; } }
   return SC.base[id];
 }
+/* The ten most used scripts, on the same three tests.
+   shown: [features the letters show, features the sounds have], judged by hand, one language each.
+     Latin: voicing in p b, place in m n.  Chinese: none.
+     Arabic: dots for friction (t th, d dh, emphatic t dh) and place (h kh, ayn ghayn, s sh); length on long vowels.
+     Devanagari: aspiration p ph; the dot for flaps, f and z; b v; vowel length and height; nasal vowels.
+     Bengali: the dot for flap and glide; nasal vowels.   Cyrillic: hard or soft on 30 consonants; sh shch.
+     Kana: voicing marks, small ya yu yo for palatals, vowel length.
+     Telugu: aspiration tick on five pairs; vowel length.   Tamil: vowel length; the extra loop for retroflex n.
+     Hangul: place in the base shape, manner and breath in the added strokes; o u, the i-stroke, glide ticks.
+   work: hand work per spoken sound, traced from running text and costed like scWork.   read: measured like scRead.
+   faith: how often the best single guess is right, letter to sound and sound to letter (Wiktionary pronunciations).
+   learn: shapes to memorize, a rough hand count: letters, capitals that change shape, vowel signs, common joined forms. */
+const SC_REAL = [
+  { name: 'Latin',      lang: 'English',  eg: 'a b g',     shown: [4, 102],  work: 5.8, read: 89, faith: [74, 73], learn: 42 },
+  { name: 'Chinese',    lang: 'Mandarin', eg: '中 文 字',  shown: [0, 1],    work: 7.4, read: 55, faith: [98, 69], learn: 3000 },
+  { name: 'Arabic',     lang: 'Arabic',   eg: 'ع ب ش',     shown: [18, 116], work: 3.8, read: 50, faith: [64, 97], learn: 45 },
+  { name: 'Devanagari', lang: 'Hindi',    eg: 'अ क म',     shown: [32, 177], work: 6.2, read: 52, faith: [96, 82], learn: 70 },
+  { name: 'Bengali',    lang: 'Bengali',  eg: 'অ ক ম',     shown: [11, 135], work: 5.7, read: 59, faith: [86, 72], learn: 100 },
+  { name: 'Cyrillic',   lang: 'Russian',  eg: 'ж д я',     shown: [32, 156], work: 5.4, read: 74, faith: [75, 81], learn: 40 },
+  { name: 'Kana',       lang: 'Japanese', eg: 'あ か が',  shown: [47, 140], work: 5.5, read: 59, faith: [98, 97], learn: 96 },
+  { name: 'Telugu',     lang: 'Telugu',   eg: 'అ క మ',     shown: [20, 162], work: 5.9, read: 57, faith: [94, 91], learn: 90 },
+  { name: 'Hangul',     lang: 'Korean',   eg: 'ㄱ ㅋ ㅏ',  shown: [57, 87],  work: 5.3, read: 82, faith: [90, 94], learn: 24 },
+  { name: 'Tamil',      lang: 'Tamil',    eg: 'அ க ம',     shown: [12, 94],  work: 7.1, read: 81, faith: [91, 84], learn: 75 }
+].map(x => Object.assign(x, { atomic: Math.round(100 * x.shown[0] / x.shown[1]), write: Math.round(scWriteScore(x.work)), faith: Math.round((x.faith[0] + x.faith[1]) / 2), signs: x.learn, learn: Math.round(scLearnScore(x.learn)) }));
+function scRealHTML(r){
+  const cell = v => `<td class="n"><span>${Math.round(v)}</span><i style="width:${Math.round(v) * .4}px"></i></td>`;
+  const row = (me, name, lang, eg, x) => `<tr${me ? ' class="me"' : ''}><th scope="row">${esc(name)}<small>${esc(lang)}</small></th><td class="sm">${eg}</td>${x.map(cell).join('')}</tr>`;
+  return `<thead><tr><th scope="col">Script</th><th scope="col" class="sm"></th><th scope="col">Atomic</th><th scope="col">Write</th><th scope="col">Read</th><th scope="col">Faithful</th><th scope="col">Learn</th></tr></thead><tbody>` +
+    (r.n ? row(true, SCRIPT.name, r.n + (r.n === 1 ? ' sound' : ' sounds'), scSounds().slice(0, 3).map(c => glyphSVG(glyphOf(c), { size: 26 })).join(' '), SC_TESTS.map(([id]) => r[id].score)) : '') +
+    SC_REAL.map(x => row(false, x.name, x.lang, x.eg, SC_TESTS.map(([id]) => x[id]))).join('') + '</tbody>';
+}
 const SC_TESTS = [['atomic', 'Atomic', 'Does every feature have a stroke of its own?'],
-                  ['write', 'Easy to write', 'How few strokes does a sound take?'],
-                  ['read', 'Easy to read', 'Can you tell the glyphs apart at a glance?']];
+                  ['write', 'Easy to write', 'How much work does your hand do?'],
+                  ['read', 'Easy to read', 'Can you tell the glyphs apart at a glance?'],
+                  ['faith', 'Faithful', 'Is it one sound, one spelling, both ways?'],
+                  ['learn', 'Easy to learn', 'How much is there to memorize?']];
 const scIsTessera = () => !Object.keys(SCRIPT.special).length && !Object.keys(DEFAULT_RAD).some(changed);
 function scRow(chs, text, act){
   return `<li><span class="gl2">${chs.map(c => `<span>${glyphSVG(glyphOf(c), { size: 34 })}${esc(c)}</span>`).join('')}</span><div>${text}${act ? '<br>' + act : ''}</div></li>`;
@@ -1823,9 +1924,13 @@ function scParts(r){
   return {
     atomic: [A.length ? `${plural(A.length, 'sound hides', 'sounds hide')} a feature` : 'Every feature shows in every sound.',
       A.slice(0, 3).map(f => scRow([f.ch], esc(f.why), f.key ? scLink(f.key) : scLinkCh(f.edit))).join('') + scMore(A.length - 3)],
-    write: [`${W.avg.toFixed(1)} strokes per sound on average. ` + (W.over.length ? `${plural(W.over.length, 'sound takes', 'sounds take')} more than four.` : 'None takes more than four.'),
-      W.over.slice(0, 3).map(g => { const k = !SCRIPT.special[g.ch] && scBiggest(g.ch); return scRow([g.ch], `${g.n} strokes`, k ? scLink(k) : scLinkCh(g.ch)); }).join('') +
-      scMore(W.over.length - 3) + W.odd.slice(0, 2).map(o => scRow([o.ch], esc(o.why), SCRIPT.special[o.ch] ? scLinkCh(o.ch) : '')).join('') + scMore(W.odd.length - 2)],
+    write: [`Each sound takes ${W.moves.toFixed(1)} moves and ${W.pens.toFixed(1)} pen strokes on average.` + (W.over ? ` ${plural(W.over, 'sound takes', 'sounds take')} more than four strokes.` : ''),
+      W.hard.filter(g => g.cost > 6).map(g => { const k = !SCRIPT.special[g.ch] && scBiggest(g.ch); return scRow([g.ch], `${plural(g.moves, 'move', 'moves')}, ${plural(g.pens, 'stroke', 'strokes')}`, k ? scLink(k) : scLinkCh(g.ch)); }).join('') +
+      W.odd.slice(0, 2).map(o => scRow([o.ch], esc(o.why), SCRIPT.special[o.ch] ? scLinkCh(o.ch) : '')).join('') + scMore(W.odd.length - 2)],
+    faith: [r.faith.same.length ? `${plural(r.faith.same.length, 'glyph stands', 'glyphs stand')} for more than one sound, or for nothing.` : 'Every sound has one glyph, and every glyph has one sound.',
+      r.faith.same.slice(0, 3).map(g => scRow(g.l.slice(0, 3), g.blank ? `${esc(g.l.join(' '))}: blank, so nobody can read ${g.l.length > 1 ? 'them' : 'it'}` : `${esc(g.l.join(' '))} look identical`)).join('') + scMore(r.faith.same.length - 3, 'glyph', 'glyphs')],
+    learn: [`${plural(r.learn.parts + r.learn.own.length, 'thing', 'things')} to memorize for ${plural(r.n, 'sound', 'sounds')}: ${plural(r.learn.parts, 'feature stroke', 'feature strokes')}${r.learn.own.length ? ` and ${plural(r.learn.own.length, 'special symbol', 'special symbols')}` : ''}.`,
+      r.learn.own.slice(0, 3).map(c => scRow([c], 'one more symbol to memorize', scLinkCh(c))).join('') + scMore(r.learn.own.length - 3, 'symbol', 'symbols')],
     read: [R.pairs.length ? `${plural(R.pairs.length, 'pair is', 'pairs are')} as close as Latin b and h, or closer.` : 'No two glyphs are as close as Latin b and h.',
       R.groups.slice(0, 3).map(g => { const p = g.pairs[0], rest = g.pairs.slice(1, 4).map(q => esc(q.a + '/' + q.b)).join(', ');
         return scRow([p.a, p.b], (g.keys.length ? `Only ${g.keys.map(k => esc(scName(k))).join(' and ')} ${g.keys.length > 1 ? 'tell' : 'tells'} them apart` : 'They look alike') +
@@ -1841,10 +1946,11 @@ function renderScores(){
       const v = Math.round(r[id].score), t = Math.round(b[id].score), d = v - t;
       return `<div class="score" data-test="${id}"><h3>${name}</h3><p class="q">${q}</p>
         <div class="num">${v} <small>out of 100</small></div>
-        <div class="bar" aria-hidden="true"><i style="width:${v}%"></i>${plain ? '' : `<b style="left:${t}%"></b>`}</div>
-        <p class="vs">${plain ? 'This is plain Tessera.' : d ? `${Math.abs(d)} ${d > 0 ? 'above' : 'below'} Tessera\u2019s ${t}` : `Same as Tessera\u2019s ${t}`}</p>
+        <div class="bar" aria-hidden="true"><i style="width:${v}%"></i><b class="en" style="left:${SC_REAL[0][id]}%"></b>${plain ? '' : `<b style="left:${t}%"></b>`}</div>
+        <p class="vs">${plain ? 'This is plain Tessera.' : d ? `${Math.abs(d)} ${d > 0 ? 'above' : 'below'} Tessera\u2019s ${t}` : `Same as Tessera\u2019s ${t}`} <i>English in Latin letters: ${SC_REAL[0][id]}</i></p>
         <p class="fact">${parts[id][0]}</p>${parts[id][1] ? `<ul class="fixes">${parts[id][1]}</ul>` : ''}</div>`;
     }).join('');
+  document.getElementById('scReal').innerHTML = scRealHTML(r);
   if (SC.after){
     const was = SC.after; SC.after = null;
     const el = document.querySelector('#assignDone .acts');

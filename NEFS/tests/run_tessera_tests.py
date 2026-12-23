@@ -8,7 +8,7 @@ Runs the page headlessly and checks:
   3. sound chart            -- "Every sound has its own glyph"
   4. PHOIBLE                -- 3,020 phoneme inventories: share with no fallbacks,
                                share where two phonemes of one language draw identically
-  5. scorecard              -- plain Tessera's three scores haven't dropped
+  5. scorecard              -- plain Tessera's five scores haven't dropped
   6. page errors            -- no JavaScript errors
 
 Exit code 0 if everything is at least as good as BASELINE, 1 otherwise.
@@ -32,7 +32,7 @@ PHOIBLE_ZIP = "https://github.com/phoible/dev/raw/master/data/phoible.csv.zip"
 # Results as of 2026-12-21. Tighten these when things improve.
 BASELINE = {"sets_with_fallbacks": 0, "sentences_with_fallbacks": 0,
             "phoible_clean_pct": 99.6, "phoible_collision_pct": 5.1,
-            "scores": {"atomic": 98, "write": 65, "read": 59}}   # read can differ by a point between browsers
+            "scores": {"atomic": 99, "write": 40, "read": 59, "faith": 100, "learn": 80}}   # read can differ by a point between browsers
 
 SETS = json.loads((HERE / "tessera_test_data.json").read_text(encoding="utf8"))
 
@@ -88,7 +88,7 @@ async def main():
 
         # 5: scorecard, on a fresh copy of Tessera
         results["scores"] = await page.evaluate("""() => { SCRIPT = freshScript(); SC.set = 'all'; const r = scAll();
-            return Object.fromEntries(['atomic', 'write', 'read'].map(k => [k, Math.round(r[k].score * 10) / 10])); }""")
+            return Object.fromEntries(['atomic', 'write', 'read', 'faith', 'learn'].map(k => [k, Math.round(r[k].score * 10) / 10])); }""")
         for k, v in BASELINE["scores"].items():
             if results["scores"][k] < v: failures.append(f"scorecard: {k} is {results['scores'][k]}, was {v}")
 
