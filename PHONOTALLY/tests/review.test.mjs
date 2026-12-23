@@ -120,7 +120,23 @@ for (const [b] of nefs.TABLE) {
     v.height === f.height && v.front === f.backness && v.round === f.rounded, JSON.stringify([v, f]));
 }
 check("ɥ is labial-palatal (spec §4), as the library says", E.place(0x2A) === "labial-palatal", E.place(0x2A));
-check("the engine uses the library's table", Object.keys(E.NEFS_TABLE).length === nefs.TABLE.size && nefs.VERSION === "1.0.0");
+check("the engine uses the library's table", Object.keys(E.NEFS_TABLE).length === nefs.TABLE.size && nefs.VERSION === "1.0.1");
+
+// ---- untied affricates and w ------------------------------------------------------------------
+{
+  const f = (t, p) => E.analyzeWord("", t, p).found.join();
+  for (const [t, u, tied] of [["tʃɛɹ", "tsɛɹ", "t͡sɛɹ"], ["mætʃɪz", "mætsɪz", "mæt͡sɪz"], ["dʒʌmp", "dzʌmp", "d͡zʌmp"], ["wɑtʃ", "wɑts", "wɑt͡s"], ["tʃæts", "tsæts", "t͡sæts"]]) {
+    check(`/${t}/ → [${u}] scores the same as [${tied}]`, f(t, u) === f(t, tied) && f(t, u) === "palatal_fronting", f(t, u));
+    check(`[${u}] is marked as read with a tie`, E.analyzeWord("", t, u).tied.length === 1);
+  }
+  check("a dot keeps two sounds: chair → [t.sɛɹ]", f("tʃɛɹ", "t.sɛɹ").includes("epenthesis"));
+  check("cats stays a cluster", f("kæts", "kæts") === "" && E.analyzeWord("", "kæts", "tæts").tied.length === 0);
+  check("a real added s is still epenthesis: chat → [tæts]", f("tʃæt", "tæts").includes("epenthesis") && E.analyzeWord("", "tʃæt", "tæts").tied.length === 0);
+  check("the word keeps the examiner's own spelling", E.analyzeWord("", "tʃɛɹ", "tsɛɹ").pIPA === "tsɛɹ");
+  check("wipe → [baɪp] is not assimilation", !f("waɪp", "baɪp").includes("assimilation"), f("waɪp", "baɪp"));
+  check("w is labial-velar and ɥ an approximant in the library", E.place(0x19) === "labial-velar" && nefs.phonemeClass(0x2A) === "approximant");
+}
+check("the page contacts no other server for fonts", !/fonts\.(googleapis|gstatic)/.test(html));
 
 // ---- CSV export -------------------------------------------------------------------------------
 const csv = E.wordCSV(E.analyzeSample([...sample, L("sun", "sʌn", "NR")], new Set([idCat])));

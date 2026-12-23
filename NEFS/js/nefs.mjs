@@ -13,8 +13,8 @@
 // Bytes are Uint8Arrays (any array of numbers is accepted as input). Positions in encodeReport
 // count Unicode code points of the canonicalised string, as in the reference implementation.
 
-export const VERSION = "1.0.0";
-export const SPEC_VERSION = "1.0";
+export const VERSION = "1.0.1";
+export const SPEC_VERSION = "1.0.1";
 
 // ---- the frozen 1.0 table (spec §2) -----------------------------------------------------------
 const RAW = {
@@ -144,13 +144,14 @@ export function phonemeClass(b) {
   if (region !== "consonant") return region;
   if (AFFRICATE_BYTES.has(b)) return "affricate";
   if (b === 0x46 || b === 0x47) return "lateral fricative";
+  if (b === 0x2A) return "approximant";          // ɥ sits in the lateral row (spec §4 exception)
   return ROW_CLASS[b & 0x0F];
 }
 export const place = b => (b >> 4) & 0x0F;
 export const manner = b => b & 0x0F;
 export const PLACES = ["", "bilabial", "labiodental", "dental", "alveolar", "postalveolar", "retroflex", "palatal",
                        "velar", "uvular", "pharyngeal", "epiglottal", "glottal"];
-const PLACE_EXCEPTIONS = new Map([[0x17, "labial-velar"], [0x77, "palatal-velar"], [0x56, "alveolo-palatal"],
+const PLACE_EXCEPTIONS = new Map([[0x17, "labial-velar"], [0x19, "labial-velar"], [0x77, "palatal-velar"], [0x56, "alveolo-palatal"],
                                   [0x57, "alveolo-palatal"], [0x2A, "labial-palatal"]]);
 const ROW8_VOWELS = new Map([[0xA8, ["near-close", "front", false]], [0xB8, ["near-close", "front", true]],
                              [0xC8, ["near-open", "front", false]], [0xD8, ["near-open", "central", false]],

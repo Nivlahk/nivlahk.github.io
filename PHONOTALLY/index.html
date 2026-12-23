@@ -6,9 +6,7 @@
 <title>PhonoTally | Phonological Process Analysis for SLPs</title>
 <meta name="description" content="PhonoTally analyzes a child's speech sample for speech-language pathologists: phonological process rates, percent consonants correct, consonant inventory and a report draft. Runs in your browser; nothing you enter is sent anywhere.">
 <link rel="canonical" href="https://calvinhancock.com/PHONOTALLY/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root {
   /* layout: input on the left, results on the right; summary before detail */
@@ -381,10 +379,11 @@ const classify = nefs.classifyByte;
 // ---- consonant features read straight off the byte -------------------------
 const PLACE = ["", "bilabial", "labiodental", "dental", "alveolar", "postalveolar", "retroflex",
   "palatal", "velar", "uvular", "pharyngeal", "epiglottal", "glottal"];
-// place with the spec's exception table (ɕ ʑ alveolo-palatal, ɧ palatal-velar, ʍ labial-velar, ɥ labial-palatal)
+// place with the spec's exception table (ɕ ʑ alveolo-palatal, ɧ palatal-velar, ʍ and w labial-velar, ɥ labial-palatal)
 function place(b) { return nefs.features(b).place || PLACE[b >> 4] || "?"; }
 const segPlace = s => s.second != null ? place(s.second) : place(s.base);
 function manner(b) {
+  if (b === 0x2A) return "approximant";   // ɥ sits in the lateral row (spec §4 exception)
   return ["fricative", "fricative", "stop", "stop", "implosive", "click", "fricative", "fricative",
           "nasal", "approximant", "lateral", "trill", "tap", "lateral flap"][b & 15] || "?";
 }
@@ -704,10 +703,31 @@ function variantOf(op, k, ops, t, p) {
 // Many clinicians type an apostrophe for primary stress because it is on the keyboard: read ' and ’
 // as ˈ (stress marks are the only use of an apostrophe in English transcriptions).
 const typedStress = s => String(s ?? "").replace(/['’]/g, "ˈ");
+// Untied ts and dz are normally clusters (/kæts/). But when the target has an affricate, a child's untied
+// [ts] in its place (chair → [tsɛɹ]) is one changed sound, not a stop plus an added fricative, and many
+// clinicians leave the tie bar out. So each untied ts or dz in the production is also tried as an affricate,
+// and that reading is kept only if it lines up with a target affricate and fits better. A dot (t.s) keeps
+// two sounds.
+function readProduction(t, pIPA) {
+  let best = segments(pIPA);
+  best.ops = align(t, best.segs); best.tied = [];
+  if (!t.some(s => s.second != null)) return best;
+  const s = pIPA.normalize("NFD"), spots = [...s.matchAll(/t(?=s)|d(?=z)/g)].map(m => m.index).slice(0, 5);
+  for (let mask = 1; mask < 1 << spots.length; mask++) {
+    const on = spots.filter((_, k) => mask >> k & 1);
+    const alt = segments(s.split("").map((c, i) => on.includes(i) ? c + "\u0361" : c).join(""));
+    const ops = align(t, alt.segs);
+    const lined = alt.segs.every((x, j) => x.second == null || ![0x40, 0x41].includes(x.second)
+      || ops.some(o => o.p === j && o.t != null && t[o.t].second != null));
+    if (ops.cost < best.ops.cost && lined)
+      best = Object.assign(alt, { ops, tied: on.map(i => s.slice(i, i + 2)) });
+  }
+  return best;
+}
 function analyzeWord(gloss, tIPA, pIPA) {
   tIPA = typedStress(tIPA); pIPA = typedStress(pIPA);
-  const T = segments(tIPA), P = segments(pIPA);
-  const t = T.segs, p = P.segs, ops = align(t, p);
+  const T = segments(tIPA), t = T.segs;
+  const P = readProduction(t, pIPA), p = P.segs, ops = P.ops;
   const found = [], opp = {};
   const bump = k => { opp[k] = (opp[k] || 0) + 1; };
   // a diphthong's offglide is part of the vowel before it, not a new syllable (see segments)
@@ -823,7 +843,9 @@ function analyzeWord(gloss, tIPA, pIPA) {
           const alv = ["alveolar", "dental"].includes(segPlace(ps));
           // bilabial and labiodental count as one labial place for copying (/naɪf/ → [maɪf])
           const samePl = (x, y) => segPlace(x) === segPlace(y) || (MAJOR[placeIdx(x)] === 1 && MAJOR[placeIdx(y)] === 1);
-          const copies = segPlace(ps) !== segPlace(ts) && others.some(o => samePl(o, ps)
+          // w is labial-velar, but w for a bilabial (or the reverse: wipe → [baɪp]) stays at the lips, so it is not a place change here
+          const bothLips = (tb === 0x19 || pb === 0x19) && (tb >> 4) === 1 && (pb >> 4) === 1;
+          const copies = !bothLips && segPlace(ps) !== segPlace(ts) && others.some(o => samePl(o, ps)
             && (!alv || (o.base === ps.base && o.second === ps.second)));
           const bi = procs.indexOf("backing");
           if (copies && bi >= 0) procs.splice(bi, 1, "assimilation");
@@ -902,7 +924,7 @@ function analyzeWord(gloss, tIPA, pIPA) {
     if (parts.every(r => r.status === "ok")) vowelsOk++;
   });
   return { gloss, tIPA, pIPA, rows, found, opp, consonants: tc.length, correct, wsdEstimated, stressKnown, vowels, vowelsOk,
-           distance: ops.cost, ties: ops.ties,
+           distance: ops.cost, ties: ops.ties, tied: P.tied,
            unknown: [...T.unknown, ...P.unknown], produced: p, target: t };
 }
 
@@ -1128,6 +1150,7 @@ function render() {
     });
     const wordTag = k => w.found.includes(k) ? tag(null, k, false) : offAt(null).some(x => x.k === k) ? tag(null, k, true) : "";
     if (wordTag("reduplication")) notes.push(`<div class="change">a syllable is repeated in place of the target syllable ${wordTag("reduplication")}</div>`);
+    if (w.tied.length) notes.push(`<div class="tie">Untied ${ipa(w.tied.join(", "))} read as one affricate, to match the target. Write a dot (t.s) if you heard two sounds.</div>`);
     if (w.ties > 1) notes.push(`<div class="tie">${w.ties > 99 ? "Many" : w.ties} equally good alignments; one is shown. Check this word by hand.</div>`);
     if (wordTag("weak_syllable_deletion")) notes.push(`<div class="change">${w.wsdEstimated ? "syllable omitted (estimated: no stress marked)" : "unstressed syllable omitted"} ${wordTag("weak_syllable_deletion")}</div>`);
     const allOk = !w.found.length && w.rows.every(r => r.status === "ok");
