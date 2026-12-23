@@ -370,6 +370,22 @@ button{font:inherit;color:inherit}
 .gchip b{color:var(--c,var(--ink))}
 body.dragging,body.dragging *{cursor:grabbing!important}
 
+/* sentence cabinet: opens only from the Sentences button; the page always starts on the bench */
+.cabinet{position:absolute;inset:0;z-index:4;overflow:auto;padding:56px 24px 60px;border-radius:14px;background-color:var(--bench);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.6px);background-size:22px 22px}
+.cabinet[hidden],.specimen[hidden]{display:none}
+.cabinet>p{margin:0 0 16px;color:var(--ink2);max-width:60ch}
+.cabgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-width:1080px}
+.cab{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--box);border:1px solid var(--line2);border-radius:10px;padding:13px 15px;cursor:pointer}
+.cab:hover{border-color:var(--ink)}
+.cab b{font:700 17px/1.25 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.cab span{color:var(--ink2);font-size:13px}
+.specimen p{margin:0 0 8px}
+.specimen .sp-s{font:700 17px/1.25 var(--display)}
+.specimen .sp-n{color:var(--ink2);font-size:13px}
+.specimen .sp-r{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.specimen .sp-r.now{font-weight:600}
+@media (max-width:860px){.cabinet{position:static;padding:14px}.benchwrap:has(.cabinet:not([hidden])) .bench,.benchwrap:has(.cabinet:not([hidden])) .legendfoot{display:none}}
+
 /* status */
 .status{display:flex;flex-wrap:wrap;gap:10px}
 .status:empty{display:none}
@@ -457,14 +473,17 @@ details.rules summary{cursor:pointer;font-family:var(--mono);font-size:11px;text
       <div class="inv inv-containers" id="phrInv" aria-label="Containers" hidden></div>
       <button class="btn small" type="button" id="contBtn" hidden>Show containers</button>
     </section>
+    <section class="dock specimen" id="specimen" aria-live="polite" hidden></section>
     <details class="rules"><summary>Phrase-structure rules</summary><div class="rulelist" id="ruleList"></div></details>
     <div class="status" id="status"></div>
   </aside>
   <section class="work">
     <div class="benchwrap">
 <div class="benchbar" role="toolbar" aria-label="Bench">
+        <button class="btn small" type="button" id="cabBtn" aria-expanded="false" aria-controls="cabinet">Sentences</button>
         <button class="btn small" type="button" id="clearBtn">Clear all</button>
       </div>
+      <div class="cabinet" id="cabinet" role="region" aria-label="Sentence cabinet" hidden></div>
       <div class="bench" id="bench"><div class="canvas" id="canvas"></div><div class="fx" id="fx" aria-hidden="true"></div></div>
       <div class="legendfoot" id="legendFoot" hidden>
       <button class="btn small" type="button" id="legendBtn">Show legend</button>
@@ -1083,6 +1102,19 @@ function updateLines(){
   }
 }
 
+/* a tree that just grew pushes anything it landed on out of the way: along the row if there is room, else below */
+let grewId=null;
+function makeRoom(){
+  if(!grewId)return;const g=S.nodes[grewId]&&rootOf(grewId);grewId=null;if(!g||S.nodes[g].type==='word')return;
+  const ws=[...canvas.querySelectorAll(':scope>.rootwrap')],box=S.roots.map((id,i)=>({id,el:ws[i],x:S.nodes[id].x,y:S.nodes[id].y,w:ws[i].offsetWidth,h:ws[i].offsetHeight}));
+  const hit=(a,b)=>a.x<b.x+b.w+6&&b.x<a.x+a.w+6&&a.y<b.y+b.h+4&&b.y<a.y+a.h+4;
+  const fixed=[box.find(b=>b.id===g)],limit=b=>Math.max(300,bench.clientWidth-(b.y<48?190:20)); /* the top row stops short of the toolbar */
+  box.filter(b=>b.id!==g).sort((a,b)=>a.x-b.x||a.y-b.y).forEach(b=>{
+    let k;for(let i=0;i<60&&(k=fixed.find(f=>hit(b,f)));i++){if(k.x+k.w+14+b.w<=limit(b))b.x=k.x+k.w+14;else{b.x=S.nodes[b.id].x;b.y=k.y+k.h+12}}
+    fixed.push(b);const n=S.nodes[b.id];if(n.x!==b.x||n.y!==b.y){n.x=b.x;n.y=b.y;b.el.style.left=b.x+'px';b.el.style.top=b.y+'px'}
+  });
+}
+
 function renderCanvas(){
   FPICK=new Map();
   const before={};canvas.querySelectorAll('[data-id]').forEach(el=>before[el.dataset.id]=el.getBoundingClientRect());
@@ -1091,6 +1123,7 @@ function renderCanvas(){
   const done=completeRoots();
   canvas.innerHTML=S.roots.map(r=>rRoot(r,done)).join('')+(S.roots.length?'':`<div class="hint-empty">${S.words.length?'Drag words onto the bench and next to each other to build a tree.':'Type a sentence in the box, or double-click anywhere here, to put words on the bench. Then drag them together to build a tree.'}</div>`);
   prevMode=modes;
+  makeRoom();
   // size bench
   let mx=0,my=0;canvas.querySelectorAll('.rootwrap').forEach(w=>{mx=Math.max(mx,w.offsetLeft+w.offsetWidth);my=Math.max(my,w.offsetTop+w.offsetHeight)});
   canvas.style.width=(mx+260)+'px';canvas.style.height=(my+220)+'px';
@@ -1211,6 +1244,75 @@ function renderAll(){
     pv.map(o=>{const p=S.nodes[o.p],x=S.nodes[o.X];
       return`<div class="reading"><p>“${esc(words(o.p))}” (${dispCat(p)}) attaches to <b>${dispCat(x)}</b> “${esc(words(o.X))}”.</p><div class="opts">${o.alts.map(Y=>{const y=S.nodes[Y];return`<button class="pivot" data-p="${o.p}" data-y="${Y}">Pivot onto <b>${dispCat(y)}</b> “${esc(words(Y))}”</button>`}).join('')}</div></div>`}).join('');
   }else rd.hidden=true;
+  renderCabinet(done);
+}
+
+/* ---------- sentence cabinet ----------
+   Sentences worth taking apart. Picking one puts its loose words on the bench; nothing is built for the player.
+   To add one: words with their possible classes (word:N,V), a teaser for the card, and what each finished tree means.
+   A meaning is [phrase that must be in the tree, text]; the first match wins, and '' matches any finished tree.
+   boxes:1 opens the containers, for sentences that can't be built by snapping words alone. */
+const CABINET=[
+  {w:'I:N saw:V the:D man:N with:P the:D telescope:N',end:'.',card:'Who has the telescope?',
+   means:[['NP:the man with the telescope','The man is holding the telescope.'],['','You saw him by looking through the telescope.']]},
+  {w:'time:N,V flies:V,N like:P,V an:D arrow:N',end:'.',card:'Look twice at what is flying.',
+   means:[['VP:flies like an arrow','Time goes by fast.'],['NP:time flies','There are insects called time flies, and they are fond of an arrow.']]},
+  {w:'fruit:N flies:N,V like:V,P a:D banana:N',end:'.',card:'Is anything flying this time?',
+   means:[['NP:fruit flies','Tiny insects enjoy a banana.'],['VP:flies like a banana','Throw some fruit. It travels the way a banana would.']]},
+  {w:'the:D old:Adj man:N,V the:D boat:N',end:'.',card:'Nothing is missing. Read it again.',
+   means:[['','“The old” are the people, and “man” is the verb. Old people run the boat.']]},
+  {w:'I:N made:V her:D,N duck:N,V',end:'.',card:'Dinner, or a near miss?',
+   means:[['NP:her duck','There was a duck. It was hers. You cooked it, or perhaps carved it.'],['VP:duck','She lowered her head, and you were the reason.']]},
+  {w:'they:N are:T,V cooking:V,Adj apples:N',end:'.',card:'What is happening, or what kind of apples?',
+   means:[['NP:cooking apples','These are apples meant for cooking.'],['VP:cooking apples','Somebody is busy in the kitchen.']]},
+  {w:'visiting:V,Adj relatives:N can:T be:V boring:Adj',end:'.',card:'Who is doing the visiting?',boxes:1,
+   means:[['NP:visiting relatives','The relatives who come to see you are boring.'],['VP:visiting relatives','Going to see your relatives is boring. The visitor is you, a silent ∅.']]},
+  {w:'British:Adj,N left:N,V waffles:V,N on:P Falklands:N',end:'',card:'A newspaper headline from the Falklands War, or so the story goes.',
+   means:[['VP:waffles on Falklands','The left-wing party can\'t make up its mind about the war.'],['VP:left waffles on Falklands','The British went home and forgot their breakfast.']]},
+  {w:'police:N help:V dog:N bite:N,V victim:N',end:'',card:'Another headline. Whose side are the police on?',
+   means:[['NP:dog bite victim','The police help a person who was bitten.'],['VP:bite victim','The police are on the dog\'s side.']]},
+  {w:'colorless:Adj green:Adj ideas:N sleep:V furiously:Adv',end:'.',card:'Noam Chomsky published this one in 1957.',
+   means:[['','The tree is perfect and the sentence means nothing. That was his point: grammar and meaning are separate.']]},
+  {w:'the:D horse:N raced:V past:P the:D barn:N fell:V',end:'.',card:'It really is a sentence. You need every word.',boxes:1,
+   means:[['','The horse that somebody raced past the barn is the one that fell. “Raced” was never the main verb.']]},
+  {w:'Buffalo:N buffalo:N,V Buffalo:N buffalo:N,V buffalo:V,N buffalo:V,N Buffalo:N buffalo:N,V',end:'.',card:'A city, an animal and a verb that means “to bully.”',boxes:1,
+   means:[['','Bison from Buffalo that other Buffalo bison bully go on to bully Buffalo bison.']]},
+].map(c=>({...c,list:c.w.split(' ').map(x=>{const[t,k]=x.split(':');return{t,cats:k.split(',')}})}));
+CABINET.forEach(c=>{const t=c.list.map(x=>x.t).join(' ');c.text=t[0].toUpperCase()+t.slice(1)+c.end});
+let cabOpen=false,spec=null,specSeen=new Set();
+const specWords=c=>c.list.map(x=>x.t).join(' ');
+function meaningOf(root,c){
+  const has=(cat,ws)=>subtree(root).some(id=>{const n=S.nodes[id];return n.type==='node'&&n.cat===cat&&words(id)===ws});
+  return c.means.findIndex(([m])=>!m||has(m.slice(0,m.indexOf(':')),m.slice(m.indexOf(':')+1)));
+}
+function renderCabinet(done){
+  const live=S.words.filter(w=>!w.gone);
+  /* the caption belongs to the sentence: it goes away with Clear all and comes back with Undo */
+  const now=live.map(w=>w.text).join(' '),c=CABINET.find(x=>specWords(x)===now)||null;
+  if(c!==spec){spec=c;specSeen=new Set()}
+  const show=cabOpen,el=$('#cabinet');
+  if(show&&!el.innerHTML)el.innerHTML=`<p>Pick a sentence and its words land here, loose. Drag them together to build the tree. Some of these have two. Or type your own in the box.</p><div class="cabgrid">${CABINET.map((x,i)=>`<button class="cab" type="button" data-cab="${i}"><b>${esc(x.text)}</b><span>${esc(x.card)}</span></button>`).join('')}</div>`;
+  el.hidden=!show;$('#cabBtn').textContent=cabOpen?'Back to the bench':'Sentences';$('#cabBtn').setAttribute('aria-expanded',show);
+  const sp=$('#specimen');sp.hidden=!spec;if(!spec)return;
+  const root=done.find(r=>S.nodes[r].cat==='TP'&&words(r).split(' ').filter(w=>w!=='∅').join(' ')===specWords(spec)),cur=root?meaningOf(root,spec):-1;
+  if(cur>=0)specSeen.add(cur);
+  const left=spec.means.length-specSeen.size;
+  sp.innerHTML=`<p class="sp-s">${esc(spec.text)}</p>${specSeen.size?'':`<p class="sp-n">${esc(spec.card)}</p>`}`
+    +[...specSeen].map(i=>`<p class="sp-r${i===cur?' now':''}">${esc(spec.means[i][1])}</p>`).join('')
+    +(specSeen.size&&left?`<p class="sp-n">The same words have another tree in them.</p>`:'')
+    +(S.roots.some(r=>S.nodes[r].type==='node')?`<button class="btn small" type="button" data-cab="${CABINET.indexOf(spec)}">Loosen the words</button>`:'');
+}
+function openSpecimen(i){
+  const c=CABINET[i],seen=c===spec?specSeen:null;
+  cabOpen=false;S={words:[],nodes:{},roots:[],sel:null,edit:null};
+  if(c.boxes)contShown=everTree=true;
+  $('#cabinet').hidden=true;
+  let x=16,y=16;const limit=Math.max(280,bench.clientWidth-40);
+  c.list.forEach(({t,cats},k)=>{const w={text:t,idx:k,cats:[...cats],batch:1};S.words.push(w);
+    const wd=t.length*9.5+30+(cats.length>1?cats.length*14+12:0);if(x>16&&x+wd>limit){x=16;y+=46}
+    setRoot(mkWord(k).id,x,y);x+=wd+10});
+  S.batchSeq=1;if(seen){spec=c;specSeen=seen}
+  renderAll();reveal(0);
 }
 
 /* ---------- chrome ---------- */
@@ -1353,12 +1455,14 @@ function reveal(y){
   const r=bench.getBoundingClientRect();
   if(r.top<0||r.top>innerHeight*.6)bench.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'});
 }
-function placeWord(k){const y=nextRowY();setRoot(mkWord(k).id,16,y);renderAll();reveal(y)}
+function placeWord(k){cabOpen=false;const y=nextRowY();setRoot(mkWord(k).id,16,y);renderAll();reveal(y)}
 function placeContainer(h){
+  cabOpen=false;
   const n=h.dataset.inv==='empty'?mkEmpty():mkNode(h.dataset.cat);
   const y=nextRowY();setRoot(n.id,16,y);renderAll();reveal(y);
 }
 function addWords(text,at,quiet){
+  cabOpen=false;
   /* contractions split into host + clitic the way descriptive grammars (and the tagger) do: it 's, do n't, ca n't, I 'm;
      possessive 's (or a bare ' after plural s) splits off as its own determiner: the man + 's + hat */
   const parts=[],batch=S.batchSeq=(S.batchSeq||0)+1;
@@ -1456,7 +1560,9 @@ function wordEditAction(e){
 }
 document.addEventListener('pointerup',e=>{if(!drag&&!pending)wordEditAction(e)},true);
 document.addEventListener('click',e=>{
-  if(e.target.closest('#clearBtn')){clearAll();return}
+  const cb=e.target.closest('[data-cab]');if(cb){openSpecimen(+cb.dataset.cab);return}
+  if(e.target.closest('#cabBtn')){cabOpen=!cabOpen;renderAll();return}
+  if(e.target.closest('#clearBtn')){cabOpen=false;clearAll();return}
   if(e.target.closest('#contBtn')){contShown=!contShown;renderChrome();return}
   if(e.target.closest('#legendBtn')){legendShown=true;renderChrome();return}
   if(e.target.closest('[data-legendhide]')){legendShown=false;renderChrome();return}
@@ -1587,6 +1693,7 @@ function makeGhost(id,src,p){
 }
 let flipFrom=null;
 function startDrag(p){
+  if(cabOpen){cabOpen=false;renderCabinet(completeRoots())}
   const h=p.h;let id,isNew=false,origin=null;
   if(h.dataset.inv==='word'){id=mkWord(+h.dataset.k).id;isNew=true}
   else if(h.dataset.inv==='class'){id=mkNode(h.dataset.cat).id;isNew=true}
@@ -1751,6 +1858,7 @@ function finish(){
   if(drag.hl)drag.hl.classList.remove('drop-ok','drop-no');
   const gt=drag.ghost.querySelector('.ghost-tree>.tnode')||drag.ghost.querySelector('.ghost-inner>*');
   if(gt&&S.nodes[drag.id])flipFrom={id:drag.id,rect:gt.getBoundingClientRect()};
+  grewId=S.nodes[drag.id]&&S.nodes[drag.id].parent?drag.id:null;
   drag.ghost.remove();document.body.classList.remove('dragging');drag=null;renderAll();
 }
 
