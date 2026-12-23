@@ -8,7 +8,8 @@ Runs the page headlessly and checks:
   3. sound chart            -- "Every sound has its own glyph"
   4. PHOIBLE                -- 3,020 phoneme inventories: share with no fallbacks,
                                share where two phonemes of one language draw identically
-  5. page errors            -- no JavaScript errors
+  5. scorecard              -- plain Tessera's three scores haven't dropped
+  6. page errors            -- no JavaScript errors
 
 Exit code 0 if everything is at least as good as BASELINE, 1 otherwise.
 
@@ -30,7 +31,8 @@ PHOIBLE_ZIP = "https://github.com/phoible/dev/raw/master/data/phoible.csv.zip"
 
 # Results as of 2026-12-21. Tighten these when things improve.
 BASELINE = {"sets_with_fallbacks": 0, "sentences_with_fallbacks": 0,
-            "phoible_clean_pct": 99.6, "phoible_collision_pct": 5.1}
+            "phoible_clean_pct": 99.6, "phoible_collision_pct": 5.1,
+            "scores": {"atomic": 98, "write": 65, "read": 59}}   # read can differ by a point between browsers
 
 SETS = json.loads((HERE / "tessera_test_data.json").read_text(encoding="utf8"))
 
@@ -84,6 +86,12 @@ async def main():
         results["chart_ok"] = "Every sound has its own glyph" in clash
         if not results["chart_ok"]: failures.append("sound chart: " + clash.strip()[:200])
 
+        # 5: scorecard, on a fresh copy of Tessera
+        results["scores"] = await page.evaluate("""() => { SCRIPT = freshScript(); SC.set = 'all'; const r = scAll();
+            return Object.fromEntries(['atomic', 'write', 'read'].map(k => [k, Math.round(r[k].score * 10) / 10])); }""")
+        for k, v in BASELINE["scores"].items():
+            if results["scores"][k] < v: failures.append(f"scorecard: {k} is {results['scores'][k]}, was {v}")
+
         # 4: PHOIBLE
         rows = phoible_rows()
         inv = collections.defaultdict(set)
@@ -113,6 +121,7 @@ async def main():
     print(f"  language sets with fallbacks : {results['sets_with_fallbacks']}")
     print(f"  sentences with fallbacks     : {results['sentences_with_fallbacks']}")
     print(f"  sound chart                  : {'every sound has its own glyph' if results['chart_ok'] else 'CLASH'}")
+    print("  scorecard                    : " + ", ".join(f"{k} {v}" for k, v in results["scores"].items()))
     print(f"  PHOIBLE, no fallbacks        : {results['phoible_clean_pct']}% of inventories")
     print(f"  PHOIBLE, collisions          : {results['phoible_collision_pct']}% of inventories")
     print(f"  page errors                  : {len(results['page_errors'])}")

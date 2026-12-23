@@ -50,6 +50,7 @@
         "Assign a radical to every phonetic feature slot",
         "Draw special symbols for individual sounds",
         "Preview every IPA sound in your script",
+        "Score a script on three tests: atomic, easy to write, easy to read",
         "Write text in your script",
         "Export SVG, PNG, and installable .ttf fonts",
         "Import and export script definitions"
@@ -215,6 +216,30 @@
   .warn ul{margin:0;padding-left:18px;color:var(--dim);}
   .ok{border-left:2px solid var(--gold);padding:4px 0 4px 16px;margin:0 0 18px;color:var(--dim);}
 
+  /* scorecard */
+  .scores{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+  @media(min-width:820px){.scores{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .score{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;}
+  .score h3{margin:0;}
+  .score .q{font-size:14px;color:var(--dim);margin:2px 0 8px;}
+  .score .num{font-family:'Fraunces';font-weight:300;font-size:52px;line-height:1;font-variant-numeric:tabular-nums;}
+  .score .num small{font-size:15px;font-weight:400;color:var(--faint);margin-left:6px;}
+  .score .bar{height:8px;border-radius:4px;background:var(--cell);position:relative;margin:12px 0 6px;}
+  .score .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--gold);transition:width .3s;}
+  .score .bar b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--paper);}
+  .score .vs{font-size:13px;color:var(--faint);min-height:1.5em;margin:0;}
+  .score .fact{font-size:15px;color:var(--paper);margin:8px 0 0;}
+  .fixes{list-style:none;margin:10px 0 0;padding:0;}
+  .fixes li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 0;font-size:14px;line-height:1.35;color:var(--dim);}
+  .fixes .gl2{display:flex;flex:none;gap:3px;}
+  .fixes .gl2 span{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--gold);}
+  .fixes .lk{background:none;border:0;padding:4px 0;color:var(--gold);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left;}
+  .fixes .lk:focus-visible,.schow summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .schow{margin-top:16px;color:var(--dim);font-size:15px;}
+  .schow summary{cursor:pointer;color:var(--gold);margin-bottom:10px;}
+  .assignscore{font-size:15px;color:var(--dim);margin:10px 0 0;}
+  @media (prefers-reduced-motion: reduce){.score .bar i{transition:none;}}
+
   /* specials */
   .addrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px;}
   .addrow .txt{width:150px;}
@@ -339,8 +364,28 @@
   </div>
 </section>
 
+<section id="score">
+  <span class="secnum">I &middot; The scorecard</span>
+  <h2>Is it a good script?</h2>
+  <div class="rule"></div>
+  <p>Three tests, scored from the strokes themselves. The scores change as you draw.</p>
+  <div class="toolbar" role="group" aria-label="Which sounds to score" id="scSets" style="margin-bottom:18px">
+    <button class="btn on" type="button" data-set="all" aria-pressed="true">Every IPA sound</button>
+    <button class="btn" type="button" data-set="en" aria-pressed="false">English</button>
+    <button class="btn" type="button" data-set="text" aria-pressed="false">Just my text</button>
+    <span id="scSetNote" style="color:var(--faint);font-size:14px"></span>
+  </div>
+  <div class="scores" id="scCards"></div>
+  <details class="schow"><summary>How the scores work</summary>
+    <p><b>Atomic.</b> The share of sounds where every feature can be read from its own stroke. A sound loses its point if it has a special symbol, if one of its strokes is hidden under the others, or if two choices in the same slot look the same.</p>
+    <p><b>Easy to write.</b> One stroke per sound scores 100, and each extra stroke on average takes off 20. A line with corners is one stroke, because the pen never lifts. Strokes that stick out of the square, or are much thicker or thinner than the rest, take off up to 20 more.</p>
+    <p><b>Easy to read.</b> Each glyph is compared with its closest look-alike, with a little room for sloppy placement. 100 means every glyph stands as far from its look-alike as a typical lowercase Latin letter does. That yardstick is the middle value over four common fonts, measured the same way. A script with more glyphs has a harder time here.</p>
+    <p>The scores cover single sounds. Marks, tones and syllable dots aren't counted, and shape is only part of reading: practice matters too.</p>
+  </details>
+</section>
+
 <section id="sounds">
-  <span class="secnum">I &middot; Your script</span>
+  <span class="secnum">II &middot; Your script</span>
   <h2>Every sound in your script</h2>
   <div class="rule"></div>
   <div id="clash"></div>
@@ -349,7 +394,7 @@
 </section>
 
 <section id="slots">
-  <span class="secnum">II &middot; The strokes</span>
+  <span class="secnum">III &middot; The strokes</span>
   <h2>Every feature and its stroke</h2>
   <div class="rule"></div>
   <p>Every stroke in your script, grouped by feature. Click one to redraw it, or start from one of Tessera's strokes. An <b>empty</b> radical is the default for its slot, the way plosive and voiced are blank in Tessera.</p>
@@ -359,7 +404,7 @@
 </section>
 
 <section id="specials">
-  <span class="secnum">III &middot; Special symbols</span>
+  <span class="secnum">IV &middot; Special symbols</span>
   <h2>Give a sound its own symbol</h2>
   <div class="rule"></div>
   <p>A special symbol replaces the built-up glyph for one sound. It can also be a sequence, like <b>tʃ</b> or <b>aɪ</b>, which then draws as one square wherever it's typed.</p>
@@ -373,7 +418,7 @@
 
 
 <section id="compose">
-  <span class="secnum">IV &middot; Try it</span>
+  <span class="secnum">V &middot; Try it</span>
   <h2>Write with it</h2>
   <div class="rule"></div>
   <input id="ipain" class="txt" value="t&#x0259;s&#x0259;&#x027E;&#x0259; &#x02C8;w&#x0259;&#x0279;ld" spellcheck="false" autocomplete="off" aria-label="IPA text">
@@ -389,7 +434,7 @@
 </section>
 
 <section id="save">
-  <span class="secnum">V &middot; Keep it</span>
+  <span class="secnum">VI &middot; Keep it</span>
   <h2>Save, share, install</h2>
   <div class="rule"></div>
   <p>Your script saves itself in this browser. Export it to keep a copy or move it to another device, and download it as a <b>font</b> to type it in any app.</p>
@@ -1417,6 +1462,7 @@ function pickFeature(key){
   if (!(ED.mode === 'sketch' && ED.strokes.length)){ openEditor({ mode: 'slot', key }); return; }
   const v = VALUE_BY_KEY[key];
   lastAssign = { key, prev: clone(SCRIPT.rad[key] || []), sketch: clone(ED.strokes) };
+  SC.after = SC.now;
   SCRIPT.rad[key] = clone(ED.strokes); save();
   ED.strokes = []; ED.undo = []; ED.redo = []; SK.strokes = []; SK.undo = []; SK.redo = [];
   justChanged = new Set(v.sounds);
@@ -1618,10 +1664,212 @@ document.getElementById('bFont').onclick = async () => {
 window.__forge = { buildFont, glyphOf, tokenize, get SCRIPT(){ return SCRIPT; } };
 
 /* ======================================================================
+   Scorecard · three tests for a script: atomic, easy to write, easy to read.
+   Everything is measured from SCRIPT, so any edit moves the scores.
+   ====================================================================== */
+const SC = { set: 'all', timer: null, now: null, base: {}, after: null };
+const SC_LIMIT = 4;            // strokes a sound should stay within
+const SC_LATIN = 0.09;         // typical distance from a lowercase Latin letter to its closest look-alike
+const SC_CLOSE = 0.035;        // about as close as Latin b and h
+const SC_EN = [...'pbtdkgmnŋfvθðszʃʒhlɹjwiɪeɛæɑɔoʊuʌə'];
+function scSounds(){
+  const extra = Object.keys(SCRIPT.special).filter(k => !DATA.symbols[k]);
+  if (SC.set === 'en') return SC_EN.concat(extra.filter(k => [...k].every(c => SC_EN.includes(c))));
+  if (SC.set === 'text'){
+    const t = tokenize(document.getElementById('ipain').value).filter(g => g.own && !g.sep).map(g => g.base || g.ch).map(c => c === 'ɡ' ? 'g' : c);
+    return [...new Set(t)].filter(c => DATA.symbols[c] || SCRIPT.special[c]);
+  }
+  return ALL.concat(extra);
+}
+const scName = key => { const v = VALUE_BY_KEY[key]; return v ? v.val : key; };
+const scKeys = ch => DATA.symbols[ch] ? DATA.symbols[ch].comp.map(c => c.cat + ':' + c.val) : [];
+
+/* 1 · atomic */
+function scCovered(rad, others){   // share of a radical's line that lies under other strokes
+  const P = rad.flatMap(dwStrokePoints), Q = others.flatMap(dwStrokePoints);
+  if (!P.length || !Q.length) return 0;
+  return P.filter(p => Q.some(q => (p[0]-q[0])**2 + (p[1]-q[1])**2 < 36)).length / P.length;
+}
+function scAtomic(chs){
+  const twin = {}, fails = [];
+  for (const t of ['C','V']) for (const sl of SLOTS[t]) for (const v of sl.values){
+    const sg = sigOf(SCRIPT.rad[v.key] || []);
+    if (sl.values.length === 1){ if (!sg) twin[v.key] = ''; continue; }
+    const o = sl.values.find(w => w !== v && w.sounds.length && v.sounds.length && sigOf(SCRIPT.rad[w.key] || []) === sg);
+    if (o) twin[v.key] = o.key;
+  }
+  for (const ch of chs){
+    if (SCRIPT.special[ch]){ fails.push({ ch, why: 'has its own symbol, so its features don\u2019t show', edit: ch }); continue; }
+    const keys = scKeys(ch), tw = keys.find(k => k in twin);
+    if (tw){ fails.push({ ch, why: twin[tw] ? `${scName(tw)} looks the same as ${scName(twin[tw])}` : `${scName(tw)} has no stroke`, key: tw }); continue; }
+    for (const k of keys){
+      const rad = SCRIPT.rad[k] || []; if (!rad.length) continue;
+      const rest = keys.filter(x => x !== k && (SCRIPT.rad[x] || []).length);
+      if (rest.length && scCovered(rad, rest.flatMap(x => SCRIPT.rad[x])) > .9){
+        const by = rest.find(x => scCovered(rad, SCRIPT.rad[x]) > .9);
+        fails.push({ ch, why: `${scName(k)} is hidden under ${by ? scName(by) : 'the other strokes'}`, key: k }); break;
+      }
+    }
+  }
+  return { score: chs.length ? 100 * (chs.length - fails.length) / chs.length : 0, fails };
+}
+/* 2 · easy to write */
+const scWidth = s => s.k === 'p' ? s.w : (CEN[s.id] && CEN[s.id].w) || null;
+function scOut(s){
+  const r = (scWidth(s) || 0) / 2;
+  return dwStrokePoints(s).some(p => p[0] - r < -5 || p[1] - r < -5 || p[0] + r > 105 || p[1] + r > 105);
+}
+function scWrite(chs){
+  const list = chs.map(ch => ({ ch, st: glyphOf(ch) })), ws = list.flatMap(g => g.st.map(scWidth)).filter(Boolean).sort((a, b) => a - b);
+  const mid = ws[ws.length >> 1] || 13;
+  const odd = [];
+  for (const g of list){
+    g.n = g.st.length;
+    const out = g.st.some(scOut), wt = g.st.some(s => { const w = scWidth(s); return w && s.p?.length !== 1 && (w > mid * 1.5 || w < mid / 1.5); });
+    if (out || wt) odd.push({ ch: g.ch, why: out ? 'sticks out of the square' : 'mixes thick and thin strokes' });
+  }
+  const avg = list.length ? list.reduce((a, g) => a + g.n, 0) / list.length : 0;
+  return { score: list.length ? Math.max(0, Math.min(100, 100 - 20 * (Math.max(1, avg) - 1) - 20 * odd.length / list.length)) : 0,
+           avg, odd, over: list.filter(g => g.n > SC_LIMIT).sort((a, b) => b.n - a.n) };
+}
+/* 3 · easy to read: blurred pictures of the glyphs, compared with each other */
+const SC_N = 32, scCv = document.createElement('canvas'); scCv.width = scCv.height = SC_N;
+const scCx = scCv.getContext('2d', { willReadFrequently: true }), scPics = new Map(), scDists = new Map();
+function scPicture(strokes){
+  const key = sigOf(strokes); if (scPics.has(key)) return scPics.get(key);
+  if (scPics.size > 3000){ scPics.clear(); scDists.clear(); }
+  const N = SC_N, k = (N - 6) / 100;
+  scCx.setTransform(1, 0, 0, 1, 0, 0); scCx.clearRect(0, 0, N, N); scCx.setTransform(k, 0, 0, k, 3, 3);
+  scCx.lineCap = scCx.lineJoin = 'round';
+  for (const s of strokes){
+    if (s.k === 's') scCx.fill(new Path2D(S[s.id]), 'evenodd');
+    else if (s.p.length === 1){ scCx.beginPath(); scCx.arc(s.p[0][0], s.p[0][1], s.w / 2, 0, 7); scCx.fill(); }
+    else { scCx.lineWidth = s.w; scCx.stroke(new Path2D(penPath(s))); }
+  }
+  const d = scCx.getImageData(0, 0, N, N).data; let a = new Float32Array(N * N);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255;
+  for (let pass = 0; pass < 2; pass++){
+    const b = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      let t = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++){
+        const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < N && Y < N) t += a[Y * N + X]; }
+      b[y * N + x] = t / 9;
+    }
+    a = b;
+  }
+  const pic = { a, key, e: Math.sqrt(a.reduce((t, v) => t + v * v, 0)) };
+  scPics.set(key, pic); return pic;
+}
+function scDist(A, B, slide){        // 0 = same picture, 1 = nothing in common
+  if (A.key === B.key) return 0;
+  if (!A.e || !B.e) return 1;
+  const N = SC_N; let best = 0;
+  if (!slide){ for (let i = 0; i < A.a.length; i++) best += A.a[i] * B.a[i]; return 1 - best / (A.e * B.e); }
+  const id = A.key < B.key ? A.key + '#' + B.key : B.key + '#' + A.key;
+  if (scDists.has(id)) return scDists.get(id);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){
+    let t = 0;
+    for (let y = Math.max(0, -dy); y < Math.min(N, N - dy); y++) for (let x = Math.max(0, -dx); x < Math.min(N, N - dx); x++)
+      t += A.a[y * N + x] * B.a[(y + dy) * N + x + dx];
+    if (t > best) best = t;
+  }
+  const d = Math.max(0, 1 - best / (A.e * B.e)); scDists.set(id, d); return d;
+}
+function scRead(chs){
+  const pics = chs.map(ch => scPicture(glyphOf(ch))), pairs = new Map(); let sum = 0;
+  chs.forEach((ch, i) => {
+    // the eight closest as drawn, then a careful look at those
+    const near = pics.map((q, j) => j === i ? null : [scDist(pics[i], q, false), j]).filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, 8)
+      .map(([, j]) => [scDist(pics[i], pics[j], true), j]).sort((a, b) => a[0] - b[0]);
+    if (!pics[i].e) return;                       // a blank glyph can't be read at all
+    sum += near.length ? Math.min(1, near[0][0] / SC_LATIN) : 1;
+    for (const [d, j] of near) if (d < SC_CLOSE) pairs.set(Math.min(i, j) + ',' + Math.max(i, j), { a: chs[Math.min(i, j)], b: chs[Math.max(i, j)], d });
+  });
+  const list = [...pairs.values()].sort((x, y) => x.d - y.d);
+  // group the look-alikes by the feature that is supposed to tell them apart
+  const groups = [];
+  for (const p of list){
+    const ka = SCRIPT.special[p.a] ? [] : scKeys(p.a), kb = SCRIPT.special[p.b] ? [] : scKeys(p.b);
+    const diff = [...ka.filter(k => !kb.includes(k)), ...kb.filter(k => !ka.includes(k))].filter(k => (SCRIPT.rad[k] || []).length);
+    const own = SCRIPT.special[p.a] ? p.a : SCRIPT.special[p.b] ? p.b : null;
+    const id = own ? 'own:' + own : diff.slice().sort().join('+');
+    let g = groups.find(x => x.id === id);
+    if (!g) groups.push(g = { id, keys: diff, own, pairs: [] });
+    g.pairs.push(p);
+  }
+  return { score: chs.length ? 100 * sum / chs.length : 0, pairs: list, groups };
+}
+function scAll(){ const chs = scSounds(); return { n: chs.length, atomic: scAtomic(chs), write: scWrite(chs), read: scRead(chs) }; }
+function scBaseline(){               // plain Tessera on the same sounds, for the tick on each bar
+  const id = SC.set + (SC.set === 'text' ? scSounds().join() : '');
+  if (!SC.base[id]){ const mine = SCRIPT; SCRIPT = freshScript(); try { SC.base[id] = scAll(); } finally { SCRIPT = mine; } }
+  return SC.base[id];
+}
+const SC_TESTS = [['atomic', 'Atomic', 'Does every feature have a stroke of its own?'],
+                  ['write', 'Easy to write', 'How few strokes does a sound take?'],
+                  ['read', 'Easy to read', 'Can you tell the glyphs apart at a glance?']];
+const scIsTessera = () => !Object.keys(SCRIPT.special).length && !Object.keys(DEFAULT_RAD).some(changed);
+function scRow(chs, text, act){
+  return `<li><span class="gl2">${chs.map(c => `<span>${glyphSVG(glyphOf(c), { size: 34 })}${esc(c)}</span>`).join('')}</span><div>${text}${act ? '<br>' + act : ''}</div></li>`;
+}
+const scLink = key => `<button class="lk" type="button" data-key="${esc(key)}">Redraw ${esc(scName(key))}</button>`;
+const scLinkCh = ch => `<button class="lk" type="button" data-ch="${esc(ch)}">Edit ${esc(ch)}</button>`;
+const scMore = (n, one = 'sound', many = 'sounds') => n > 0 ? `<li>and ${n} more ${n === 1 ? one : many}</li>` : '';
+const scBiggest = ch => scKeys(ch).filter(k => (SCRIPT.rad[k] || []).length).sort((a, b) => SCRIPT.rad[b].length - SCRIPT.rad[a].length)[0];
+function scParts(r){
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const A = r.atomic.fails, W = r.write, R = r.read;
+  return {
+    atomic: [A.length ? `${plural(A.length, 'sound hides', 'sounds hide')} a feature` : 'Every feature shows in every sound.',
+      A.slice(0, 3).map(f => scRow([f.ch], esc(f.why), f.key ? scLink(f.key) : scLinkCh(f.edit))).join('') + scMore(A.length - 3)],
+    write: [`${W.avg.toFixed(1)} strokes per sound on average. ` + (W.over.length ? `${plural(W.over.length, 'sound takes', 'sounds take')} more than four.` : 'None takes more than four.'),
+      W.over.slice(0, 3).map(g => { const k = !SCRIPT.special[g.ch] && scBiggest(g.ch); return scRow([g.ch], `${g.n} strokes`, k ? scLink(k) : scLinkCh(g.ch)); }).join('') +
+      scMore(W.over.length - 3) + W.odd.slice(0, 2).map(o => scRow([o.ch], esc(o.why), SCRIPT.special[o.ch] ? scLinkCh(o.ch) : '')).join('') + scMore(W.odd.length - 2)],
+    read: [R.pairs.length ? `${plural(R.pairs.length, 'pair is', 'pairs are')} as close as Latin b and h, or closer.` : 'No two glyphs are as close as Latin b and h.',
+      R.groups.slice(0, 3).map(g => { const p = g.pairs[0], rest = g.pairs.slice(1, 4).map(q => esc(q.a + '/' + q.b)).join(', ');
+        return scRow([p.a, p.b], (g.keys.length ? `Only ${g.keys.map(k => esc(scName(k))).join(' and ')} ${g.keys.length > 1 ? 'tell' : 'tells'} them apart` : 'They look alike') +
+          (rest ? `. Also ${rest}${g.pairs.length > 4 ? ` and ${g.pairs.length - 4} more` : ''}` : ''),
+          g.own ? scLinkCh(g.own) : g.keys.map(scLink).join(' &nbsp; ')); }).join('') + scMore(R.groups.length > 3 ? R.groups.slice(3).reduce((a, g) => a + g.pairs.length, 0) : 0, 'pair', 'pairs')]
+  };
+}
+function renderScores(){
+  const r = SC.now = scAll(), b = scBaseline(), plain = scIsTessera(), parts = scParts(r);
+  document.getElementById('scSetNote').textContent = r.n + (r.n === 1 ? ' sound' : ' sounds');
+  document.getElementById('scCards').innerHTML = !r.n ? '<p>Write something in the box under \u201cWrite with it\u201d to score just those sounds.</p>' :
+    SC_TESTS.map(([id, name, q]) => {
+      const v = Math.round(r[id].score), t = Math.round(b[id].score), d = v - t;
+      return `<div class="score" data-test="${id}"><h3>${name}</h3><p class="q">${q}</p>
+        <div class="num">${v} <small>out of 100</small></div>
+        <div class="bar" aria-hidden="true"><i style="width:${v}%"></i>${plain ? '' : `<b style="left:${t}%"></b>`}</div>
+        <p class="vs">${plain ? 'This is plain Tessera.' : d ? `${Math.abs(d)} ${d > 0 ? 'above' : 'below'} Tessera\u2019s ${t}` : `Same as Tessera\u2019s ${t}`}</p>
+        <p class="fact">${parts[id][0]}</p>${parts[id][1] ? `<ul class="fixes">${parts[id][1]}</ul>` : ''}</div>`;
+    }).join('');
+  if (SC.after){
+    const was = SC.after; SC.after = null;
+    const el = document.querySelector('#assignDone .acts');
+    if (el) el.insertAdjacentHTML('beforebegin', `<p class="assignscore">${SC_TESTS.map(([id, name]) => {
+      const x = Math.round(was[id].score), y = Math.round(r[id].score); return `${name} ${x === y ? `<b>${y}</b>` : `${x} \u2192 <b>${y}</b>`}`; }).join(' &nbsp;·&nbsp; ')}</p>`);
+  }
+}
+function scheduleScores(wait = 180){ clearTimeout(SC.timer); SC.timer = setTimeout(renderScores, wait); }
+document.getElementById('scSets').addEventListener('click', e => {
+  const b = e.target.closest('[data-set]'); if (!b) return;
+  SC.set = b.dataset.set;
+  document.querySelectorAll('#scSets [data-set]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  renderScores();
+});
+document.getElementById('scCards').addEventListener('click', e => {
+  const b = e.target.closest('.lk'); if (!b) return;
+  openEditor(b.dataset.key ? { mode: 'slot', key: b.dataset.key } : { mode: 'special', ch: b.dataset.ch });
+});
+document.getElementById('ipain').addEventListener('input', () => { if (SC.set === 'text') scheduleScores(); });
+
+/* ======================================================================
    wiring
    ====================================================================== */
 function renderAll(){
-  renderSlots(); renderInventory(); renderLine();
+  renderSlots(); renderInventory(); renderLine(); scheduleScores();
   const sn = document.getElementById('sname');
   if (document.activeElement !== sn) sn.value = SCRIPT.name;
 }
