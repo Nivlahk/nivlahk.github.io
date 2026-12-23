@@ -9,7 +9,8 @@ Runs the page headlessly and checks:
   4. PHOIBLE                -- 3,020 phoneme inventories: share with no fallbacks,
                                share where two phonemes of one language draw identically
   5. scorecard              -- plain Tessera's five scores haven't dropped
-  6. page errors            -- no JavaScript errors
+  6. real scripts           -- all of them load and open
+  7. page errors            -- no JavaScript errors
 
 Exit code 0 if everything is at least as good as BASELINE, 1 otherwise.
 
@@ -91,6 +92,14 @@ async def main():
             return Object.fromEntries(['atomic', 'write', 'read', 'faith', 'learn'].map(k => [k, Math.round(r[k].score * 10) / 10])); }""")
         for k, v in BASELINE["scores"].items():
             if results["scores"][k] < v: failures.append(f"scorecard: {k} is {results['scores'][k]}, was {v}")
+
+        # 6: real scripts load, and every breakdown opens
+        opened = await page.evaluate("""async () => { renderScores(); if (!SC.more) document.getElementById('scMoreBtn').click();
+            for (const x of SC_REAL) document.querySelector(`[data-open="${x.id}"]`).click();
+            const t = document.getElementById('scReal').innerText;
+            return [SC_REAL.length, document.querySelectorAll('#scReal .why').length, /undefined|NaN|null/.test(t)]; }""")
+        results["real_scripts"] = opened[0]
+        if opened[0] < 28 or opened[0] != opened[1] or opened[2]: failures.append(f"real scripts: {opened}")
 
         # 4: PHOIBLE
         rows = phoible_rows()
