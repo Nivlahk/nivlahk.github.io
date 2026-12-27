@@ -1,0 +1,40 @@
+// PhonoTally library: lives in each clinician's own Google Drive via Icebolt.
+// The developer never receives it. Names are deliberately NOT stored: a child
+// is a code or initials. The transcription is the record; every score is
+// recomputed from it, so old sessions stay comparable when scoring improves.
+
+Project phonotally {
+  Note: 'Children (by code), their speech samples over time, and the reports written from them.'
+}
+
+Table children {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code varchar(40) [not null, unique, note: 'Initials or a clinic code, never a full name']
+  dob date [note: 'Needed for age in reports and progress']
+  created_at timestamp [not null, default: `now()`]
+}
+
+Table sessions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  child_id uuid [not null, ref: > children.id, delete: cascade]
+  eval_date date [not null]
+  sample text [not null, note: 'Word, target, produced: tab-separated, one per line, exactly as entered']
+  sample_type varchar(60) [not null]
+  rejected json [not null, note: 'Process labels the clinician rejected']
+  examiner text [not null, default: '']
+  credentials text [not null, default: '']
+  referral text [not null, default: '']
+  norms varchar(12) [not null, default: 'bowen']
+  custom_norms json [note: 'The ages used, when norms is custom']
+  reviewed boolean [not null, default: false]
+  report_html text [not null, note: 'The report as saved, without the client name']
+  report_edited boolean [not null, default: false]
+  scorer varchar(20) [not null, note: 'Scoring version in use when saved']
+  saved_pcc float [note: 'Percent consonants correct when saved']
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  indexes {
+    (child_id, eval_date)
+  }
+}

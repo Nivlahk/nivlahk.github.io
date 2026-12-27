@@ -1,6 +1,6 @@
 /**
  * Save button + Storage dropdown for the Syntax Tree Sandbox, built on
- * @icebolt/compiler-core.
+ * nivlahkicebolt.
  *
  * Saved benches live in a SQLite file inside a "Syntax Tree Sandbox" folder in
  * the player's own Google Drive (drive.file scope). This site never receives
@@ -14,19 +14,22 @@ import {
   executeAction,
   type SchemaOpenResult,
   type SqlJsDatabaseLike,
-} from '@icebolt/compiler-core/runtime';
+} from 'nivlahkicebolt/runtime';
 import {
   DATA_CUSTODY_STATEMENT,
   GoogleDriveSyncManager,
   IceboltSyncError,
   bindAutoSync,
+  createSeenStore,
   readStorageSettings,
+  seenConcerns,
   writeStorageSettings,
+  type SeenConcern,
   type StorageSettings,
   type SyncEvent,
-} from '@icebolt/compiler-core/sync';
-import { GoogleDriveAuth, IceboltAuthError, linkAuthToSync, renderDriveConnectButton } from '@icebolt/compiler-core/auth';
-import { renderActionButtons, renderStorageSettings, type UiManifest, type UiTableManifest } from '@icebolt/compiler-core/ui';
+} from 'nivlahkicebolt/sync';
+import { GoogleDriveAuth, IceboltAuthError, linkAuthToSync, renderDriveConnectButton } from 'nivlahkicebolt/auth';
+import { renderActionButtons, renderStorageSettings, type UiManifest, type UiTableManifest } from 'nivlahkicebolt/ui';
 import { openIceboltClient, schemaMeta, type TreesRow } from './db/icebolt-client';
 import manifestJson from './db/ui-manifest.json';
 
@@ -141,6 +144,26 @@ function passwordField(label: string, autocomplete: string): { wrap: HTMLElement
   input.setAttribute('autocomplete', autocomplete);
   input.setAttribute('aria-label', label);
   return { wrap: h('label', { className: 'lib-field' }, h('span', { textContent: label }), input), input };
+}
+
+/** The file changed in a way that could be the player or somebody else, so ask. */
+async function confirmConcern(concern: SeenConcern): Promise<boolean> {
+  const older = concern === 'older-copy';
+  const choice = await modal(
+    older ? 'These are older saves' : 'Encryption was turned off',
+    [
+      h('p', {
+        textContent: older
+          ? 'Your saved trees in Google Drive are older than the ones this browser last saw. That is expected if you restored an earlier version. If you didn’t, someone else may have changed the file.'
+          : 'Your saved trees were encrypted when this browser last saw them, and now they aren’t. That is expected if you turned encryption off on another device. If you didn’t, someone else may have replaced the file.',
+      }),
+    ],
+    [
+      { value: 'stop', label: 'Don’t open them', primary: true },
+      { value: 'go', label: older ? 'Open the older saves' : 'I turned it off; open them' },
+    ],
+  );
+  return choice === 'go';
 }
 
 async function chooseStorage(): Promise<{ settings: StorageSettings; passphrase: string | null } | null> {
@@ -359,10 +382,26 @@ class TreeLibrary {
       // nothing changes if a step fails). The pre-upgrade copy is kept in Drive under Backups.
       let upgraded: Extract<SchemaOpenResult, { status: 'migrated' }> | null = null;
       const client = openIceboltClient(createSqlJsDriver(new SQL.Database(pulled?.bytes)), { onMigrated: (r) => (upgraded = r) });
+      const seen = createSeenStore(APP_ID);
+      if (pulled) {
+        const now = { encrypted: pulled.encrypted, saveNumber: client.saveNumber };
+        for (const concern of seenConcerns(seen.get(pulled.file.id), now)) {
+          if (await confirmConcern(concern)) continue;
+          this.#auth.signOut();
+          this.#passphrase = null;
+          this.#setStatus('');
+          this.#renderPanel();
+          return false;
+        }
+        seen.set(pulled.file.id, now);
+      }
       linkAuthToSync(this.#auth, sync);
       bindAutoSync(client, sync, { getAccessToken: this.#auth.getAccessToken, getEncryptionKey: () => this.#passphrase, schemaMeta, appLabel: APP_NAME });
       if (firstRun) writeStorageSettings(client, firstRun);
       sync.subscribe((e) => this.#onSync(e));
+      sync.subscribe((e) => {
+        if (e.type === 'pushed') seen.set(e.file.id, { encrypted: e.encrypted, saveNumber: e.saveNumber ?? 0 });
+      });
       client.onChange(() => {
         if (this.#menu.open) this.#renderPanel();
       });

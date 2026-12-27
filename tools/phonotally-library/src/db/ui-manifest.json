@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "schemaHash": "bf6163855a724001",
+  "tables": {
+    "children": {
+      "table": "children",
+      "primaryKey": [
+        "id"
+      ],
+      "form": null,
+      "actions": []
+    },
+    "sessions": {
+      "table": "sessions",
+      "primaryKey": [
+        "id"
+      ],
+      "form": null,
+      "actions": []
+    }
+  }
+}

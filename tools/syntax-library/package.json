@@ -9,7 +9,7 @@
     "typecheck": "npm run compile && tsc --noEmit"
   },
   "dependencies": {
-    "@icebolt/compiler-core": "file:../../../icebolt",
+    "nivlahkicebolt": "file:../../../icebolt",
     "sql.js": "1.15.2"
   },
   "devDependencies": {

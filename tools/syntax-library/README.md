@@ -1,7 +1,7 @@
 # SYNTAX tree library
 
 Saves Syntax Tree Sandbox benches to a “Syntax Tree Sandbox” folder in each player's **own Google Drive**, built on
-[`@icebolt/compiler-core`](../../../icebolt). This site never receives anyone's trees.
+[`nivlahkicebolt`](../../../icebolt). This site never receives anyone's trees.
 Scores are not stored: SYNTAX points still last for one visit.
 
 | File | Role |

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhonoTally | Phonological Process Analysis for SLPs</title>
-<meta name="description" content="PhonoTally analyzes a child's speech sample for speech-language pathologists: phonological process rates, percent consonants correct, consonant inventory and a report draft. Runs in your browser; nothing you enter is sent anywhere.">
+<meta name="description" content="PhonoTally analyzes a child's speech sample for speech-language pathologists: phonological process rates, percent consonants correct, consonant inventory and a report draft. Runs in your browser; nothing you enter is sent anywhere unless you connect your own Google Drive.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://calvinhancock.com/PHONOTALLY/">
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
@@ -221,10 +222,48 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
 .up2 .up-row { gap: 5px; }
 @media (max-width: 1170px) { .up2 .up-s:not(.ok):not(.bad) { white-space: normal; } }
 #ex-pick { font: 500 13px var(--font-ui); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); }
+/* saved children (library.js) */
+.lib { margin-bottom: 20px; }
+.lib > summary { cursor: pointer; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lib-mount { margin: 12px 0 8px; }
+.lib-mount .icebolt-pop { left: 0; right: auto; }
+.lib-body p { margin: 8px 0; max-width: 80ch; }
+.lib-msg { margin: 8px 0; padding: 6px 10px; border-radius: 6px; background: var(--accent-soft); font-size: 13px; }
+.lib-msg:empty { display: none; }
+.lib-err { color: var(--del); font-size: 13px; flex-basis: 100%; }
+.lib-err:empty { display: none; }
+.lib-row, .lib-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.lib-row { align-items: center; }
+.lib-row select, .lib-form input { font: 14px var(--font-ui); padding: 6px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.lib-form label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.lib-list { list-style: none; margin: 12px 0; padding: 0; }
+.lib-list li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--rule); padding: 4px 6px; }
+.lib-list li.on { background: var(--accent-soft); }
+.lib-open { flex: 1; min-width: 0; border: 0; background: none; text-align: left; display: grid; gap: 1px; padding: 5px 0; }
+.lib-open b { font-weight: 600; font-size: 14px; color: var(--accent); }
+.lib-open span { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.lib-progress h3 { font-size: 15px; margin: 18px 0 4px; }
+.lib-chart { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0; }
+.lib-chart text { font: 11.5px var(--font-ui); fill: var(--muted); }
+.lib-chart .val { fill: var(--ink); font-weight: 600; }
+.lib-chart .grid { stroke: var(--rule); }
+.lib-chart .line { stroke: var(--accent); stroke-width: 2; }
+.lib-chart .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.lib-scroll { overflow-x: auto; }
+.lib-scroll th, .lib-scroll td { white-space: nowrap; }
+.lib-del { margin-top: 12px; color: var(--del); }
+@media print { .lib { display: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
+
+  <!-- Saved children, in the clinician's own Google Drive (tools/phonotally-library builds library.js).
+       Hidden until data-google-client-id is filled in. -->
+  <details class="panel lib" id="library" hidden>
+    <summary>Saved children</summary>
+    <div id="libraryBox" data-google-client-id="935891973819-7t4h3dmu414k17bbnjnuv8au7e5no06k.apps.googleusercontent.com"></div>
+  </details>
 
   <div class="cols">
     <section class="panel left" aria-labelledby="in-h">
@@ -331,7 +370,7 @@ footer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 90
     </section>
   </div>
 
-  <footer>Runs entirely in your browser; nothing you enter is sent anywhere. Results support clinical judgement and are not a diagnosis. Built on the NEFS 1.0 phoneme encoding: every sound is one byte whose high nibble is its place and whose low nibble is its manner and voicing, so a substitution is read directly as the features that changed. Severity bands for percent consonants correct follow Shriberg and Kwiatkowski (1982). Weak syllable deletion uses the stress marks ˈ and ˌ when the target has them; for unmarked words it falls back to counting vowels, and the word is labelled as an estimate.</footer>
+  <footer>Runs in your browser. Nothing you enter is sent anywhere unless you connect Google Drive, and then only to your own Drive. Results support clinical judgement and are not a diagnosis. Built on the NEFS 1.0 phoneme encoding: every sound is one byte whose high nibble is its place and whose low nibble is its manner and voicing, so a substitution is read directly as the features that changed. Severity bands for percent consonants correct follow Shriberg and Kwiatkowski (1982). Weak syllable deletion uses the stress marks ˈ and ˌ when the target has them; for unmarked words it falls back to counting vowels, and the word is labelled as an estimate. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
 </div>
 
 <script type="module">
@@ -1050,7 +1089,7 @@ function analyzeSample(lines, rejected) {
   const ambiguous = words.map((w, i) => w.ties > 1 ? i : -1).filter(i => i >= 0);
   const variants = new Map();
   for (const w of words) for (const r of w.rows) if (r.variant) variants.set(r.variant, (variants.get(r.variant) || 0) + 1);
-  return { words, pcc, severity, consonants: C, correct: OK, vowels: V, vowelsOk: VOK, pvc: V ? 100 * VOK / V : 0,
+  return { words, opp, pcc, severity, consonants: C, correct: OK, vowels: V, vowelsOk: VOK, pvc: V ? 100 * VOK / V : 0,
            noResponse, variants: [...variants], procs, produced: [...produced], missing, topSubs, preferred, ambiguous,
            rejected: words.reduce((n, w) => n + w.rejected.length, 0),
            unreadWords, unread: [...unread].sort((a, b) => b[1] - a[1]).map(([s]) => s) };
@@ -1106,7 +1145,7 @@ const PNAME = Object.fromEntries(PROCESSES.map(([k, n]) => [k, n]));
 function render() {
   const lines = parse(ta.value);
   const S = analyzeSample(lines, rejected);
-  last = S;
+  last = S; S.from = ta.value;
   const nProc = S.procs.filter(p => p.key !== "other_sub" && p.key !== "distortion").length;
   $("tiles").innerHTML = lines.length ? `
     <div class="tile"><div class="k">Percent consonants correct</div><div class="v">${S.pcc.toFixed(1)}%</div><div class="sev">${S.severity}</div>${$("c-type").value === "connected speech" ? "" : `<div class="s">approximate: ranges set for conversational speech</div>`}</div>
@@ -1192,13 +1231,15 @@ function loadExample(key) {
   currentEx = key;
   setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true;
   reportEdited = false; $("edited").hidden = true;
+  window.dispatchEvent(new Event("phonotally:reset"));
   ta.value = EXAMPLES[key].words; exampleCase(key); unreview(); rejected.clear(); activeProc = null; render();
 }
+const isOwnWork = () => !!ta.value.trim() && !Object.values(EXAMPLES).some(x => x.words && x.words.trim() === ta.value.trim());
 // Nothing is kept in the browser (a child's name and speech sample should not stay on a shared computer),
 // so warn before the page is closed or reloaded with work on it that is not one of the examples.
 window.addEventListener("beforeunload", e => {
-  const own = ta.value.trim() && !Object.values(EXAMPLES).some(x => x.words && x.words.trim() === ta.value.trim());
-  if (own || reportEdited) { e.preventDefault(); e.returnValue = ""; }
+  if (window.PHONOTALLY_API?.isSaved?.()) return;
+  if (isOwnWork() || reportEdited) { e.preventDefault(); e.returnValue = ""; }
 });
 $("ex-pick").addEventListener("change", e => { if (e.target.value) loadExample(e.target.value); e.target.value = ""; });
 // Clear empties everything that belongs to one child (words, uploaded files, rejected labels, name, date of
@@ -1216,6 +1257,7 @@ $("b-clear").addEventListener("click", () => {
   ta.value = ""; unreview(); rejected.clear(); setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true;
   for (const id of CHILD_FIELDS) $(id).value = "";
   $("c-date").value = isoToday();
+  window.dispatchEvent(new Event("phonotally:reset"));   // the next save must not land on this child
   reportEdited = false; $("edited").hidden = true;
   activeProc = null; render(); ta.focus();
   const m = $("in-msg"); clearTimeout(inmsg.t);
@@ -1725,9 +1767,79 @@ for (const id of ["sample"]) $(id).addEventListener("focus", e => lastBox = e.ta
   });
 })();
 
+// ---- saved children (library.js) ------------------------------------------------------
+// Bump SCORER whenever a change to the engine can change a score: saved reports written under an older
+// version are then reopened as they were written, and the session list says the score has moved.
+const SCORER = "1";
+// A saved report comes back from a file in Drive, so it is rebuilt from an allowlist of plain
+// formatting: no links, images, scripts, styles or event handlers can come back with it.
+const REPORT_TAGS = new Set("H1 H2 H3 P DIV SPAN BR STRONG B EM I U S SUB SUP UL OL LI TABLE THEAD TBODY TR TH TD".split(" "));
+const REPORT_DROP = new Set("SCRIPT STYLE TEMPLATE IFRAME OBJECT EMBED SVG MATH NOSCRIPT TEXTAREA SELECT TITLE".split(" "));
+function cleanReport(html) {
+  const copy = (from, to) => {
+    for (const n of from.childNodes) {
+      if (n.nodeType === 3) to.append(n.data);
+      else if (n.nodeType === 1 && !REPORT_DROP.has(n.tagName.toUpperCase())) {
+        if (!REPORT_TAGS.has(n.tagName)) { copy(n, to); continue; }
+        const el = document.createElement(n.tagName);
+        const cls = (n.getAttribute("class") || "").split(/\s+/).filter(c => /^(ipa|fill|flag|fine|sig|draft|rsub|id|k)$/.test(c)).join(" ");
+        if (cls) el.className = cls;
+        if (/^[a-z]{1,12}$/.test(n.getAttribute("data-f") || "")) el.dataset.f = n.getAttribute("data-f");
+        for (const a of ["colspan", "rowspan"]) if (/^\d{1,2}$/.test(n.getAttribute(a) || "")) el.setAttribute(a, n.getAttribute(a));
+        copy(n, el); to.append(el);
+      }
+    }
+    return to;
+  };
+  return copy(new DOMParser().parseFromString(html, "text/html").body, document.createDocumentFragment());
+}
+// the report without the client's name, which is never saved
+function namelessReport() {
+  const d = document.createElement("div");
+  d.append(cleanReport($("report").innerHTML));
+  d.querySelectorAll('[data-f="name"], [data-f="who"]').forEach(el => el.replaceChildren());
+  return d.innerHTML;
+}
+window.PHONOTALLY_API = {
+  scorer: SCORER,
+  snapshot() {
+    clearTimeout(t0); if (last?.from !== ta.value) render();   // typing is analysed after a short pause; don't save a stale report
+    const I = caseInfo();
+    $("libraryBox").dataset.example = String(!isOwnWork() && !reportEdited);
+    return { name: I.name, dob: I.dob, date: I.date, examiner: I.exam, credentials: I.cred, sampleType: I.type, norms: $("c-norms").value,
+      customNorms: custom, referral: I.ref, reviewed: I.reviewed, sample: ta.value, rejected: [...rejected], reportHtml: namelessReport(), reportEdited };
+  },
+  open(s, { keepReport }) {
+    dropUndo();
+    setInput("exp", "", ""); setInput("child", "", ""); $("match").hidden = true;
+    const set = (id, v) => { $(id).value = v ?? ""; };
+    set("c-name", s.name); set("c-dob", s.dob); set("c-date", s.date); set("c-exam", s.examiner); set("c-cred", s.credentials); set("c-ref", s.referral);
+    $("c-type").value = s.sampleType; if ($("c-type").selectedIndex < 0) $("c-type").selectedIndex = 0;
+    $("c-norms").value = ["bowen", "custom", "none"].includes(s.norms) ? s.norms : "bowen";
+    if (s.norms === "custom" && s.customNorms) {
+      const num = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => Number.isFinite(v)));
+      custom = { name: String(s.customNorms.name || ""), proc: num(s.customNorms.proc), stop: num(s.customNorms.stop) };
+    }
+    $("norms-ed").hidden = $("c-norms").value !== "custom"; if (!$("norms-ed").hidden) drawNormEditor();
+    ta.value = s.sample; rejected.clear(); for (const id of s.rejected) rejected.add(id);
+    $("c-reviewed").checked = s.reviewed; activeProc = null; reportEdited = false; $("edited").hidden = true;
+    render();
+    if (keepReport && s.reportHtml) { $("report").replaceChildren(cleanReport(s.reportHtml)); reportEdited = true; $("edited").hidden = false; patchFields(); }
+  },
+  score(sample, rej, only) {
+    const key = l => `${l.gloss || ""}\t${l.target}`;
+    const lines = parse(sample).filter(l => !only || only.has(key(l)));
+    const S = analyzeSample(lines, new Set(rej));
+    return { pcc: S.pcc, correct: S.correct, consonants: S.consonants, items: S.words.map(w => `${w.gloss || ""}\t${w.tIPA}`),
+      procs: S.procs.filter(p => p.key !== "other_sub" && p.key !== "distortion").map(p => ({ key: p.key, name: p.name, n: p.n, of: p.of })), opportunities: S.opp };
+  },
+  message: t => inmsg(t),
+};
+
 ta.value = EXAMPLE;
 exampleCase("moderate");
 render();
 </script>
+<script type="module" src="library.js"></script>
 </body>
 </html>

@@ -1,0 +1,19 @@
+{
+  "name": "phonotally-library",
+  "private": true,
+  "type": "module",
+  "description": "Builds PHONOTALLY/library.js: saved children, sessions, reports and progress, on Icebolt.",
+  "scripts": {
+    "compile": "icebolt compile schema.dbml --out src/db",
+    "build": "npm run compile && esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --legal-comments=none --outfile=../../PHONOTALLY/library.js",
+    "typecheck": "npm run compile && tsc --noEmit"
+  },
+  "dependencies": {
+    "nivlahkicebolt": "file:../../../icebolt",
+    "sql.js": "1.15.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}
