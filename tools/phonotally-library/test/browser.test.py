@@ -115,8 +115,9 @@ def main(pw):
     p.click("#library > summary"); p.wait_for_selector("button:has-text('Connect Google Drive')")
     p.get_by_role("button", name="Connect Google Drive", exact=False).last.click()
     p.wait_for_selector("dialog input")
+    check("no plain-file option", p.locator("dialog button").all_inner_texts() == ["Cancel", "Encrypt"], str(p.locator("dialog button").all_inner_texts()))
     for i in p.locator("dialog input").all(): i.fill("correct horse battery")
-    p.get_by_role("button", name="Encrypt it", exact=False).last.click(); p.wait_for_selector("button:has-text('New child')"); settle(p)
+    p.locator("dialog button", has_text="Encrypt").click(); p.wait_for_selector("button:has-text('New child')"); settle(p)
     check("file in Drive is encrypted", drive.db["_c"][:4] == b"ICEB" and drive.db["name"] == "phonotally.icebolt", drive.db["name"])
 
     def sample(words, name, dob, date, stype="single-word picture-naming"):
@@ -200,7 +201,7 @@ def main(pw):
     check("session deleted", p.locator(".lib-list li").count() == 2)
     answer(p, True); p.get_by_role("button", name="Delete KT-01", exact=False).last.click(); settle(p)
     check("child and sessions deleted", p.locator("#libraryBox option", has_text="KT-01").count() == 0)
-    p.locator("summary", has_text="Storage").first.click(); p.get_by_role("button", name="Disconnect Google Drive", exact=False).last.click(); p.wait_for_selector("button:has-text('Connect Google Drive')")
+    p.locator("summary", has_text="Storage").first.click(); check("no switches that expose the data", p.locator(".icebolt-pop input").count() == 0); p.get_by_role("button", name="Disconnect Google Drive", exact=False).last.click(); p.wait_for_selector("button:has-text('Connect Google Drive')")
     check("disconnect hides everything", p.locator("#libraryBox select").count() == 0)
     check("no console errors", not errors, "; ".join(errors)[:600])
     browser.close()

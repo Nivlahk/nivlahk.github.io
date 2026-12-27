@@ -1,6 +1,6 @@
 # PhonoTally library
 
-Saves children (by code), speech samples and reports to a “PhonoTally” folder in each clinician's **own Google Drive**, and compares sessions over time. Built on [`nivlahkicebolt`](../../../icebolt) 1.2 or later. This site never receives any of it.
+Saves children (by code), speech samples and reports to a “PhonoTally” folder in each clinician's **own Google Drive**, and compares sessions over time. Built on [`nivlahkicebolt`](../../../icebolt) 1.3 or later. This site never receives any of it.
 
 | File | Role |
 |---|---|
@@ -23,6 +23,7 @@ npm run build
 
 ## Rules to keep
 
+- **Always encrypted.** `requireEncryption: true` (Icebolt 1.3 or later): no plain-file or readable-copies option. A file saved plain by an earlier version is encrypted when it is next opened.
 - **Names are never saved.** `namelessReport()` in the page empties the name before a report is stored.
 - **Scores are recomputed** from the raw transcription every time. If a change to the engine can change a score, bump `SCORER` in `PHONOTALLY/index.html`: older reports then reopen exactly as written.
 - **Words on screen belong to one child.** Clear and the example cases detach them; saving to a different child is not offered.

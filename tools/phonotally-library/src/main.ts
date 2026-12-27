@@ -112,6 +112,7 @@ class Library {
       open: openIceboltClient,
       schemaMeta,
       sqlite: loadSql,
+      requireEncryption: true, // client data never sits in Drive readable
       mount,
       onReady: (client) => {
         this.#detach();
@@ -286,8 +287,8 @@ class Library {
     const db = this.#app.client;
     if (!db || !this.#app.connected) {
       this.#body.replaceChildren(
-        h('p', { textContent: 'Keep samples and reports for each child, and see how scores change between sessions. They are saved in a PhonoTally folder in your own Google Drive; this site never receives them.' }),
-        h('p', { className: 'desc', textContent: 'Choose “Encrypt it” when asked. If HIPAA applies to you, use a Google Workspace account covered by a signed agreement with Google (a BAA), not a personal Gmail account. In a school, ask your district first.' }),
+        h('p', { textContent: 'Keep samples and reports for each child, and see how scores change between sessions. They are encrypted with your passphrase and saved in a PhonoTally folder in your own Google Drive; this site never receives them.' }),
+        h('p', { className: 'desc', textContent: 'If HIPAA applies to you, use a Google Workspace account covered by a signed agreement with Google (a BAA), not a personal Gmail account. In a school, ask your district first.' }),
       );
       return;
     }
