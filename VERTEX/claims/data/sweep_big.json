@@ -1,0 +1,1 @@
+{"budget": "180-240", "mode": "any", "programs": 40, "median_nodes": 163.0, "irreducible": 37, "growth_median": 15.35, "growth_p90": 40.46, "growth_max": 40.75, "blowups": 13, "timeouts_60s": 0}

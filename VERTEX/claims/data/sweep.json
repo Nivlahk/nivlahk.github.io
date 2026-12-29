@@ -1,0 +1,62 @@
+[
+ {
+  "budget": "10-26",
+  "mode": "scoped",
+  "median_nodes": 13.0,
+  "irreducible": 0,
+  "growth_median": null,
+  "growth_p90": null,
+  "growth_max": null,
+  "blowups": 0
+ },
+ {
+  "budget": "10-26",
+  "mode": "any",
+  "median_nodes": 10.0,
+  "irreducible": 85,
+  "growth_median": 1.11,
+  "growth_p90": 1.35,
+  "growth_max": 1.95,
+  "blowups": 0
+ },
+ {
+  "budget": "40-60",
+  "mode": "scoped",
+  "median_nodes": 37.0,
+  "irreducible": 0,
+  "growth_median": null,
+  "growth_p90": null,
+  "growth_max": null,
+  "blowups": 0
+ },
+ {
+  "budget": "40-60",
+  "mode": "any",
+  "median_nodes": 30.0,
+  "irreducible": 213,
+  "growth_median": 1.28,
+  "growth_p90": 2.03,
+  "growth_max": 3.53,
+  "blowups": 0
+ },
+ {
+  "budget": "90-130",
+  "mode": "scoped",
+  "median_nodes": 93.0,
+  "irreducible": 0,
+  "growth_median": null,
+  "growth_p90": null,
+  "growth_max": null,
+  "blowups": 0
+ },
+ {
+  "budget": "90-130",
+  "mode": "any",
+  "median_nodes": 78.5,
+  "irreducible": 280,
+  "growth_median": 2.87,
+  "growth_p90": 8.83,
+  "growth_max": 24.41,
+  "blowups": 0
+ }
+]

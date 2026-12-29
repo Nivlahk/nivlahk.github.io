@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertex video: check the claims | Calvin W. Hancock</title>
+<link rel="canonical" href="https://calvinhancock.com/VERTEX/claims/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Evidence for the video There Are Only Five Kinds of Step: rerun the GPU test in your browser, read the recovered machine code, and open the raw data behind each claim.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calvin W. Hancock">
+<meta property="og:title" content="Every claim in the video, and how to check it">
+<meta property="og:description" content="Evidence for the video There Are Only Five Kinds of Step: rerun the GPU test in your browser, read the recovered machine code, and open the raw data behind each claim.">
+<meta property="og:url" content="https://calvinhancock.com/VERTEX/claims/">
+<meta property="og:image" content="https://calvinhancock.com/VERTEX/claims/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe5cf,#1b1712);--paper:light-dark(#f6eedb,#25201a);--ink:light-dark(#2a2118,#ece1ca);--soft:light-dark(#6b5d4b,#b4a68f);--line:light-dark(#cdbd9c,#4a4034);--red:light-dark(#a8352b,#e0715f);--green:light-dark(#3e6b43,#8fc394);--blue:light-dark(#3f6386,#8fb2d6);--board:#1f2826;--chalk:#e9e4d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:700}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:21px;margin-top:1.4em}
+a{color:var(--red)}code,pre,.mono{font-family:"Courier Prime",ui-monospace,monospace}code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);padding:0 14px;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+nav{position:relative;z-index:5;background:var(--ink);color:var(--bg)}
+nav .wrap{display:flex;gap:4px 18px;align-items:center;white-space:nowrap;overflow-x:auto;padding-block:10px;font-size:15px}
+nav b,nav a{flex:none}nav b{font-weight:700;margin-right:6px}nav a{color:inherit;text-decoration:none;opacity:.85}nav a:hover{opacity:1;text-decoration:underline}
+@media(min-width:900px){nav{position:sticky;top:0}}
+.hero{border-bottom:2px solid var(--ink);background:var(--paper)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:center;padding-block:44px}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p.lead{font-size:19px;max-width:34em}
+.hero svg{width:100%;height:auto;max-height:460px}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}}
+</style>
+<nav><div class="wrap"><b><a href="/VERTEX/" style="opacity:1">Vertex</a> · claims</b><a href="#index">All claims</a><a href="#model">Model</a><a href="#recovery">Compiled code</a><a href="#invariance">Invariance</a><a href="#gpu">GPU test</a><a href="#barriers">Barriers</a><a href="#review">Code review</a><a href="#joins">Conditions on joins</a><a href="#caveats">Caveats</a><a href="#sources">Sources</a></div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>Every claim in the video, and how to check it</h1>
+    <p class="lead">This page goes with <em>There Are Only Five Kinds of Step</em>. For each claim it shows the timestamp, what backs it up, how strong that backing is, and what's still open. The main result, the GPU test, you can rerun right here from the same code I used.</p>
+    <p class="note">Timestamps match the 9:04 cut. Labels say how much you can check: <b>rerun it here</b> means the code and raw data are on this page.</p>
+  </div>
+  <svg viewBox="0 0 520 430" role="img" aria-label="A flowchart from the video: a join, a branch testing x greater than 0, a step that subtracts one from x and a red arrow back to the join, forming a loop">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a8352b"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)">
+      <path d="M300 10 V58" marker-end="url(#ah)"/>
+      <path d="M300 106 V140" marker-end="url(#ah)"/>
+      <path d="M232 180 H170 V246" marker-end="url(#ah)"/>
+      <path d="M368 180 H430 V246" marker-end="url(#ah)"/>
+      <path d="M430 300 V350" marker-end="url(#ah)"/>
+    </g>
+    <path d="M170 300 V330 H60 V82 H272" fill="none" stroke="#a8352b" stroke-width="4" marker-end="url(#ahr)"/>
+    <circle cx="300" cy="82" r="24" fill="#c9b98a" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)"/>
+    <circle cx="300" cy="82" r="13" fill="none" stroke="#9c8b5c" stroke-width="2"/>
+    <polygon points="300,142 372,180 300,218 228,180" fill="#e0916a" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)"/>
+    <text x="300" y="187" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="700" font-size="20" fill="#2a2118">x &gt; 0</text>
+    <rect x="90" y="248" width="160" height="52" rx="6" fill="#7f9cc0" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)"/>
+    <text x="170" y="280" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="700" font-size="18" fill="#1d2633">make x x − 1</text>
+    <rect x="350" y="248" width="160" height="52" rx="6" fill="#7f9cc0" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)"/>
+    <text x="430" y="280" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="700" font-size="18" fill="#1d2633">make s 0</text>
+    <rect x="350" y="352" width="160" height="52" rx="6" fill="#7f9cc0" stroke="currentColor" stroke-width="2.4" style="color:var(--ink)"/>
+    <text x="430" y="384" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="700" font-size="18" fill="#1d2633">print s</text>
+    <g font-family="Source Serif 4,serif" font-style="italic" font-size="16" fill="currentColor" style="color:var(--soft)">
+      <text x="334" y="88">node: a join</text><text x="196" y="170">yes</text><text x="392" y="170">no</text>
+    </g>
+    <text x="48" y="200" font-family="Source Serif 4,serif" font-weight="700" font-size="19" fill="#a8352b" text-anchor="end" transform="rotate(-90 48 200)">jump</text>
+  </svg>
+</div></header>
+
+<style>
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+.claims{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.claims li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:6px 16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.claims .t{font-family:"Courier Prime",monospace;color:var(--soft)}.claims a{color:var(--ink);text-decoration:none;font-weight:600}.claims a:hover{text-decoration:underline}
+.tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.run{color:var(--green)}.tag.meas{color:var(--blue)}.tag.arg{color:var(--soft)}.tag.idea{color:var(--red);border-style:dashed}.tag.def{color:var(--ink)}
+@media(max-width:640px){.claims li{grid-template-columns:4em minmax(0,1fr)}.claims .tag{grid-column:2;justify-self:start}}
+</style>
+<section id="index"><div class="wrap">
+  <h2>The claims, ranked by how much you can check</h2>
+  <ul class="claims" id="claimlist"></ul>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.said{border-left:4px solid var(--red);padding:2px 0 2px 16px;margin:14px 0 20px;font-style:italic}
+.said b{font-style:normal;font-family:"Courier Prime",monospace;font-weight:400;color:var(--soft);margin-right:6px}
+.board{background:var(--board);color:var(--chalk);border:6px solid #b08a52;border-radius:8px;padding:16px 18px;font:15px/1.6 "Courier Prime",monospace;white-space:pre;overflow-x:auto;margin:0}
+.pick{min-height:44px;min-width:44px;padding:0;border:0;background:none;color:var(--green);font-weight:700;font-size:19px}
+#rectable td,#rectable th{padding:2px 10px;vertical-align:middle;white-space:nowrap}
+.limits{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-top:18px}
+.limits h4{margin:0 0 6px;font-size:16px}.limits ul{margin:0;padding-left:20px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline}
+</style>
+<section id="model"><div class="wrap">
+  <div class="head"><h2>The model</h2><span class="tag def">Definition</span></div>
+  <p class="said"><b>0:16–4:05</b>Programs are nodes and arrows. An arrow shows where control can go next. Every line is one node; five node types; two rules; loops are shapes; jumps land only on joins.</p>
+  <div class="two">
+    <div>
+      <p>This part is a description of the language, not a measurement, so there's nothing to rerun. What you can check is that it's consistent:</p>
+      <ul>
+        <li><b>Every line</b> has the shape <code>[incoming] [type] content [outgoing]</code>. By default arrows come from the line above and go to the line below.</li>
+        <li><b>Five node types</b>, told apart by counting arrows: start (0 in, 1 out), end (1 in, 0 out), process (1 in, 1 out), join (many in, 1 out), branch (1 in, many out). A node with many in and many out is written as a join followed by a branch.</li>
+        <li><b>Two rules:</b> more than one arrow in makes a join; more than one out makes a branch. Only a branch carries a condition; more than two ways is a chain, <code>if / else if / else</code>.</li>
+        <li><b>Loops</b> are a join plus a branch with one path going back. <code>while</code> writes that for you.</li>
+        <li><b>Jumps land only on joins.</b> The joins form one list in file order. <code>next</code> moves forward along it (one join, or a count you give) and <code>jump</code> moves back.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="note">The opening example from the video, the if that becomes a loop:</p>
+<pre class="board">node                 <span style="color:#b9a77a"># a join</span>
+if x &gt; 0
+    make x x - 1
+    jump             <span style="color:#b9a77a"># back to the join</span>
+else
+    make s 0
+print s</pre>
+      <p class="note">An <code>if</code> doesn't create a join that <code>next</code> and <code>jump</code> count, so <code>jump</code> here goes back to the <code>node</code> line.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="recovery"><div class="wrap">
+  <div class="head"><h2>Compiled code is already branches and joins</h2><span class="tag run">Replicated · code on this page</span></div>
+  <p class="said"><b>4:10</b>I recovered the branches and joins from the compiled machine code automatically, including a door function from Doom. On that function, all 18 test cases matched the original binary. Across 144 more builds, it recovered 125, and every one matched the original. The rest, it declined rather than guessed.</p>
+  <p><b>There are two runs.</b> The 18 Doom cases come from the first one, whose tool isn't posted. On December 28, 2026 the test was rebuilt from scratch with a new tool and new test programs. The 144 builds are from that second run, which also redid the Doom function with 3,055 cases. Everything from the second run is below.</p>
+  <div class="stats" id="recstats"></div>
+  <div class="two">
+    <div>
+      <h3>Doom's EV_DoLockedDoor</h3>
+      <p>id Software's own <code>p_doors.c</code>, unmodified, compiled for 64-bit x86. The tool reads only the compiled file (machine code, data and symbol table), never the source, and writes Vertex text. That text is then run and compared with the real program on 3,055 cases: 47 line types, with every combination of the six keys, plus no player at all. A case passes only if the return value, every call and its arguments, and every byte of the line, player and object structs agree.</p>
+      <table class="stack" id="doomtable"><thead><tr><th>Compiler</th><th class="n">Matched</th><th class="n">Joins</th><th class="n">Branches</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div>
+      <h3>Can the checker fail?</h3>
+      <p>Yes. One condition or jump count was broken in <span id="sabn">160</span> copies of the recovered texts, and the checker caught <b id="sabc">157</b>.</p>
+      <h3>How a text is checked</h3>
+      <ul>
+        <li>Control flow comes only from the text: its <code>node</code> lines, <code>if</code> chains, <code>next</code> and <code>jump</code>. Each process line is one machine instruction, run by the Unicorn CPU emulator.</li>
+        <li>The answers to match come from running the compiled program for real on the processor.</li>
+        <li>Separately, the original bytes are traced to record where each indirect jump really goes. Every target seen has to be on the recovered list.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Indirect jumps: 24 patterns, 6 compiler settings each, 192 inputs per build</h3>
+  <p class="note"><b>✓</b> every input matched and no target was missing. <b>declined</b> the tool couldn't prove the set of targets, so it gave no answer. Built from <code>recovery/indirect_results.json</code> in your browser. Click a ✓ to read the recovered text.</p>
+  <div class="scroll"><table id="rectable"><thead></thead><tbody></tbody></table></div>
+  <div class="codebox" style="margin-top:16px"><button class="copy" data-copy="recview">Copy</button><pre class="board" id="recview" style="max-height:460px;overflow:auto">Loading…</pre></div>
+  <h3>Rerun it</h3>
+  <p class="note">On Linux or WSL (Ubuntu). Save the files below into one folder, with <code>harness.c</code> inside a <code>doom</code> subfolder.</p>
+  <div class="codebox"><button class="copy" data-copy="recrepro">Copy</button>
+<pre class="board" id="recrepro">sudo apt-get install -y gcc g++ clang git
+pip install --break-system-packages capstone unicorn pyelftools
+git clone --depth 1 https://github.com/id-Software/DOOM
+python3 make_programs.py                       # writes the 24 test programs
+python3 run_indirect.py                        # compile, recover, run, compare
+python3 run_doom.py DOOM/linuxdoom-1.10        # the Doom function
+python3 sabotage.py                            # break the texts and see if the checker notices</pre></div>
+  <div class="files" id="recfiles"></div>
+  <div class="codebox"><button class="copy" data-copy="reccode">Copy</button><a class="save" id="reccode-save" hidden download>Save file</a><pre class="board" id="reccode" style="max-height:460px;overflow:auto">Pick a file above.</pre></div>
+  <div class="limits"><h4>Limits</h4><ul>
+    <li>Not everything with a fixed set of targets was recovered: 13 of the 138 builds that have one were declined. They're handler tables stored in structs, switches whose compiler dropped the range check, two bytecode loops and one byte switch.</li>
+    <li>"No target missing" isn't "no target extra". Where the inputs don't reach every case, the list holds more targets than were seen (1,947 listed, 1,438 seen).</li>
+    <li>For virtual calls the tool assumes the pointer it follows is a C++ object, and lists that slot in every class in the program.</li>
+    <li>Calls to other functions are single steps here. Recovery was done one function at a time.</li>
+    <li>The test programs are small and written for this test. The first run used 109 builds over 23 patterns and 18 Doom cases, and also left some switch and virtual-call builds unrecovered.</li>
+    <li>The symbol table helps: it gives the size of named tables, which some computed gotos and function tables rely on. A stripped file would lose those.</li>
+    <li>For the Doom test, inlining was turned off and the two functions it calls were replaced by stubs that record their arguments.</li>
+    <li>Doom's source is id Software's, released under the GPL. It isn't copied here.</li>
+  </ul></div>
+</div></section>
+
+<section id="invariance"><div class="wrap">
+  <div class="head"><h2>Abstraction invariance</h2><span class="tag arg">Argument + sources · tested by the GPU test</span></div>
+  <p class="said"><b>4:47</b>In Vertex, the code you write, the compiler's graph, and the machine code are all the same shape throughout the whole stack. As long as jumps stay inside these neat little loop constructions, nothing has to be reshaped between levels. … WebAssembly and GPU shader languages only accept blocks, so compilers that target them carry whole passes just to rebuild them, adding flags or copying code, and in the worst case the copying grows the program exponentially.</p>
+  <div class="two">
+    <div>
+      <h3>What's established</h3>
+      <ul>
+        <li><b>Böhm and Jacopini (1966)</b> showed sequence, selection and iteration can express any flowchart. Their construction can need extra variables.</li>
+        <li><b>Peterson, Kasami and Tokura (1973)</b> and <b>Kosaraju (1974)</b>: single-exit loops can't express every flowchart without extra variables; multi-level exits can.</li>
+        <li><b>Loops with two ways in</b> (irreducible graphs) can't be written in structured form without copying code. <b>Carter, Ferrante and Thomborson (2003)</b> proved the copying can be exponential in the worst case.</li>
+        <li><b>WebAssembly and GPU shader languages</b> only accept structured control flow, so compilers that target them carry passes such as Relooper and Ramsey's "Beyond Relooper" to rebuild it.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What's mine, and where it stops</h3>
+      <ul>
+        <li>The claim is that Vertex makes the safe class a rule you can check in the source text: when every jump lands on a join of a loop it's inside, every loop keeps one way in, so the graph never needs reshaping.</li>
+        <li>The limit is spelled out in the video: let jumps land on any join and loops can get two ways in, and then copying is unavoidable.</li>
+        <li>The <a href="#gpu">GPU test</a> measures both sides of that line.</li>
+        <li>The Python flag example from the video (leaving two loops at once) is the textbook case of the extra-variable cost.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 26px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);line-height:1.05}.stat span{font-size:14px;color:var(--soft)}
+.stat.good b{color:var(--green)}.stat.bad b{color:var(--red)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bars{display:grid;gap:10px;margin:14px 0}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar .track{height:26px;background:var(--paper);border:1px solid var(--line);border-radius:4px;position:relative;overflow:hidden}
+.bar .fill{height:100%;background:var(--red)}.bar .fill.ok{background:var(--green)}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:600}
+.panel{background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:20px;margin-top:26px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.controls label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:16px 0 6px}.prog i{display:block;height:100%;width:0;background:var(--red)}
+#runout .board{max-height:360px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.files button{min-height:40px;font-size:15px}.files button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.codebox{position:relative}.codebox .save{position:absolute;top:10px;right:92px;min-height:36px;font-size:14px;line-height:34px;padding:0 12px;border-radius:6px;background:#2d3835;color:var(--chalk);border:1.5px solid #56645f;text-decoration:none}.codebox .save[hidden]{display:none}.codebox .copy{position:absolute;top:10px;right:12px;min-height:36px;font-size:14px;background:#2d3835;color:var(--chalk);border-color:#56645f}
+#codeview{max-height:520px;overflow:auto}
+</style>
+<section id="gpu"><div class="wrap">
+  <div class="head"><h2>On a GPU: scoped jumps never needed copying</h2><span class="tag run">Rerun it here</span></div>
+  <p class="said"><b>5:43</b>I generated 4,000 random Vertex programs and turned each one into WGSL two ways. … When jumps only land on joins of the loops they're inside, every program went straight from the text with nothing copied. And every one that I ran on a real WebGPU stack came out right. … By 160 nodes, the median grew to 15 times its original size, and some grew past 50 times.</p>
+
+  <p id="livenote" class="note">Computing the figures below from the raw results file…</p>
+  <div class="stats" id="stats"></div>
+
+  <div class="two">
+    <div>
+      <h3>Main run: 2,000 programs per mode, about 10–12 nodes each</h3>
+      <table class="stack" id="maintable"><thead><tr><th></th><th class="n">scoped jumps</th><th class="n">any-join jumps</th></tr></thead><tbody></tbody></table>
+      <p class="note">Computed in your browser from <code>data/results.json</code>, one record per program. "Correct" means the structured program matched a reference interpreter of the graph on 4 inputs. "Valid WGSL" means it passed <code>naga</code>. "Ran right" is the subset of 250 per method run through wgpu → naga → SPIR-V → Vulkan (Mesa llvmpipe, a real Vulkan driver on the CPU).</p>
+    </div>
+    <div>
+      <h3>How much copying, as programs grow</h3>
+      <p class="note">Median size after copying, as a multiple of the original, for any-join programs that needed it. Scoped programs: 0 needed copying at every size.</p>
+      <div class="bars" id="growbars"></div>
+      <p class="note">The first three sizes are 300 programs per mode (<code>data/sweep.json</code>). The largest is 40 programs (<code>data/sweep_big.json</code>): 37 were irreducible; 13 of those hit the copying cap of 50× the original size and were stopped, and the median is over the 24 that finished.</p>
+    </div>
+  </div>
+
+  <h3>How the test works</h3>
+  <ul>
+    <li><b>Programs.</b> A generator writes random Vertex programs: processes, <code>if</code>/<code>else</code>, nested <code>while</code> loops and jumps. In <em>scoped</em> mode each jump lands on the head or exit join of a loop it's inside. In <em>any-join</em> mode it can land on any join in the file, including explicit <code>node</code> joins.</li>
+    <li><b>Every program halts.</b> Each join carries a visit counter and the program stops after 6 visits; every structured version must stop at exactly the same point.</li>
+    <li><b>Direct lowering</b> turns scoped Vertex text into WGSL in one pass, with no graph analysis.</li>
+    <li><b>General structuring</b> works from the bare graph, as a compiler must when nothing is declared: dominators and loops, then controlled node splitting for irreducible graphs (copy each extra entry's region once, keeping the cheapest entry as the header), then the dominator-tree algorithm from Ramsey's "Beyond Relooper".</li>
+    <li><b>Two-loop exits.</b> WGSL has no labelled <code>break</code>, so leaving several loops at once becomes a flag plus a check after each loop. Both structurers insert it automatically.</li>
+  </ul>
+
+  <div class="panel" id="run">
+    <h3 style="margin-top:0">Run it yourself</h3>
+    <p>This runs the published <code>vx.py</code> and <code>structure.py</code> in your browser with Pyodide (about 10 MB the first time). It generates programs, checks whether each graph is reducible, copies code until it is, structures it and checks the result against the reference interpreter. The <code>naga</code> and WebGPU steps need a local install; the commands are below.</p>
+    <div class="controls">
+      <label>Jumps<select id="mode"><option value="scoped">scoped (inside their loops)</option><option value="any" selected>any join</option></select></label>
+      <label>Program size<select id="size"><option value="s">about 11 nodes (main run)</option><option value="m">about 30–37 nodes</option><option value="l">about 80–93 nodes</option></select></label>
+      <label>How many<select id="count"><option>50</option><option selected>100</option><option>300</option></select></label>
+      <button class="go" id="go">Run</button>
+    </div>
+    <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+    <p class="note" id="status">Not started. Seeds match the published runs, so your numbers should match too.</p>
+    <div id="runout"></div>
+  </div>
+
+  <h3>Reproduce the full run, including WGSL validation and the GPU</h3>
+  <p class="note">On Linux or WSL (Ubuntu). Save the files below into one folder first.</p>
+  <div class="codebox"><button class="copy" data-copy="repro">Copy</button>
+<pre class="board" id="repro">pip install --break-system-packages wgpu numpy
+sudo apt-get install -y mesa-vulkan-drivers   # a Vulkan driver that runs on the CPU, if you have no GPU
+cargo install naga-cli                         # WGSL validation
+python3 bench.py 2000 250                      # writes results.jsonl
+python3 report.py                              # prints the main table
+python3 sweep.py                               # program-size sweep (sweep.json)
+python3 sweep_big.py                           # largest size (sweep_big.json)</pre></div>
+
+  <h3>The code and data</h3>
+  <p class="note">Pick a file to read it. To save one, use the link that appears beside it. These are the exact files the numbers came from.</p>
+  <div class="files" id="files"></div>
+  <div class="codebox"><button class="copy" data-copy="codeview">Copy</button><a class="save" id="codeview-save" hidden download>Save file</a><pre class="board" id="codeview">Pick a file above.</pre></div>
+
+  <div class="limits"><h4>Limits</h4><ul>
+    <li>The programs are randomly generated, not real GPU kernels.</li>
+    <li>Explicit <code>node</code> joins (do…while shapes) were only in the any-join mode. A safe scoping rule for jumps to them is still open.</li>
+    <li>The irreducibility and node-splitting theory is established (see <a href="#sources">sources</a>). What's new is making the safe class a rule you can check in the source text.</li>
+  </ul></div>
+</div></section>
+
+<section id="barriers"><div class="wrap">
+  <div class="head"><h2>Threads: a barrier is a join</h2><span class="tag meas">Implemented · compiler not public</span></div>
+  <p class="said"><b>6:48</b>A GPU barrier is a join where threads meet instead of paths. So the compiler can check, before anything runs, that every thread in a workgroup reaches every barrier in the same order.</p>
+  <div class="two">
+    <div>
+      <ul>
+        <li><b>The rule.</b> Every thread in a workgroup has to reach the same barriers in the same order, so a barrier must never sit inside a branch whose condition can differ between threads.</li>
+        <li><b>Why joins help.</b> Joins are written in the text, so where each branch ends is never a guess.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>The same idea exists one level down.</b> SPIR-V, the format Vulkan and WebGPU shaders compile to, requires every structured branch to name its merge block and every loop its merge and continue blocks. Vertex makes that the language you write.</li>
+      </ul>
+      <div class="limits"><h4>What you can't check here</h4><ul>
+        <li>The compiler isn't published, so the check itself can't be inspected or rerun from this page.</li>
+        <li>The check covers barriers within one workgroup. It says nothing about synchronisation across workgroups.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="review"><div class="wrap">
+  <div class="head"><h2>Telling real changes from noise</h2><span class="tag run">Raw data on this page</span></div>
+  <p class="said"><b>7:08</b>Most changed lines in a big diff don't change what the code does. This view can tell which ones do. I hid 55 real bugs among harmless rewrites, and I flagged the buggy function in 50 of them, without flagging a single harmless rewrite.</p>
+  <div class="stats" id="revstats"></div>
+  <div class="two">
+    <div>
+      <h3>What was tested</h3>
+      <ul>
+        <li><b>Bugs.</b> 55 real bugs from 12 open-source Python projects (BugsInPy): 29 that change values only, 26 that change control flow.</li>
+        <li><b>Harmless rewrites.</b> Each bug was put in one pull request with two or three other functions that were changed without changing what they do: a renamed variable, or a result moved into a temporary.</li>
+        <li><b>The tool.</b> ddiff reads each function before and after, and compares which paths can run and what each output depends on. It doesn't run the code, and no AI model is involved.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>How it's counted here</h3>
+      <ul>
+        <li>Your browser reads ddiff's own report out of all 55 pull requests, and checks which functions it lists as changed.</li>
+        <li>The bugs it missed: <span id="revmissed"></span>. Pick any of them below and choose "diff + report" to see why.</li>
+        <li>Each pull request also had two intended changes. ddiff flags those too, as it should, and they aren't counted either way.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Does the report help an AI reviewer? Not shown yet</h3>
+    <p>An earlier version of this claim said the report took Gemini Flash from 82% to 100%. The scores are real, but the test was unfair. It asked for the <b>name</b> of the buggy function, and for 30 of the 55 bugs that name was nowhere in the plain diff, while the report always gave it. In 9 of the 10 plain-diff answers marked wrong, the model had described the real bug correctly. So the claim was dropped from the video, and the raw answers are here for anyone who wants them.</p>
+    <table class="stack" id="revtable"><thead><tr><th>Gemini Flash was shown</th><th class="n">Right name</th><th class="n">95% range</th><th class="n">Tokens per right answer</th></tr></thead><tbody></tbody></table>
+    <p class="note" id="revnote">Computing from the raw answers…</p>
+    <details><summary style="cursor:pointer;min-height:44px;padding-top:10px">The 10 plain-diff answers marked wrong</summary>
+  <table class="stack" id="misses"><thead><tr><th>Bug</th><th>It said</th><th>Right name</th><th>Its explanation</th><th>Found the bug?</th></tr></thead><tbody></tbody></table>
+    </details>
+  </div>
+  <h3>Read any pull request</h3>
+  <div class="controls"><label>Bug<select id="revbug"></select></label><label>Version<select id="revarm"><option value="diff">plain diff</option><option value="diff+ddiff">diff + report</option><option value="ddiff+code">report + code, no diff</option></select></label></div>
+  <p class="note" id="revans" style="margin-top:12px"></p>
+  <div class="codebox"><button class="copy" data-copy="revprompt">Copy</button><pre class="board" id="revprompt" style="max-height:460px;overflow:auto">Loading…</pre></div>
+  <h3>The code</h3>
+  <p class="note">The test's own scripts, then ddiff. To rebuild ddiff, put the <code>ddiff_*.py</code> files in <code>src/ddiff/</code> without the prefix. The full data is in <code>review/results.json</code> and <code>review/tasks.json</code>, which this section reads.</p>
+  <div class="files" id="revfiles"></div>
+  <div class="codebox"><button class="copy" data-copy="revcode">Copy</button><a class="save" id="revcode-save" hidden download>Save file</a><pre class="board" id="revcode" style="max-height:460px;overflow:auto">Pick a file above.</pre></div>
+  <div class="limits"><h4>Limits</h4><ul>
+    <li>The harmless rewrites are simple ones made for this test. Real refactoring is messier: in an earlier run on 299 real "refactor" pull requests, ddiff reported a behaviour change in all but 6.</li>
+    <li>It missed 5 of these 55 bugs. It can't see changes like swapped operands (<code>a / b</code> to <code>b / a</code>), or anything that depends on run-time values.</li>
+    <li>It works on Python, and doesn't follow calls into other files.</li>
+    <li>The pull requests were built from real bugs; they weren't real pull requests. The script that first picked the bugs isn't included.</li>
+    <li>In the Gemini test, whether an answer "found the bug" was judged by Claude, by reading the explanation next to the original patch.</li>
+  </ul></div>
+</div></section>
+
+<section id="joins"><div class="wrap">
+  <div class="head"><h2>Conditions on joins</h2><span class="tag idea">Untested idea</span></div>
+  <p class="said"><b>7:25</b>What if a join could carry a condition too? From anywhere, the moment its condition comes true, control will land on that join. … A branch with no condition doesn't choose at all. It takes every path at once. If you put the two together, you get async.</p>
+  <div class="two">
+    <div>
+      <ul>
+        <li><b>Status.</b> This is a design idea. It hasn't been implemented or tested, and the video says so.</li>
+        <li><b>What's undecided.</b> When exactly a condition-seeking join is checked (after every node, or at defined points), what happens to work still running on the losing path, and how local variables are saved across a wait. That last part, the data side of async, is separate from the control flow shown in the video.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Related work.</b> Conditions on joins are known from reversible computing: in reversible flowcharts, branches test on the way out and joins test on the way in (Yokoyama, Axelsen and Glück, 2016), and the reversible language Janus ends each <code>if</code> with an assertion at the join. Using join conditions for interrupts and async is a different purpose.</li>
+        <li>Racing tasks and taking whichever finishes first already exist in libraries (for example <code>Promise.race</code>, or <code>select</code> in Go). The idea here is to express them with the same five node types.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<style>.cav{columns:2 22em;column-gap:40px}.cav li{break-inside:avoid;margin-bottom:8px}</style>
+<section id="caveats"><div class="wrap">
+  <h2>All the caveats in one place</h2>
+  <ul class="cav">
+    <li>The GPU test uses generated programs, not real kernels.</li>
+    <li>WGSL can't break out of two loops at once, so it still needs a flag there; it's added automatically.</li>
+    <li>A safe scoping rule for jumps to explicit <code>node</code> joins is still open.</li>
+    <li>The theory behind irreducible graphs and node splitting is established; the contribution is a source-level rule.</li>
+    <li>The compiler behind the thread claim isn't published. Neither is the first compiled-code recovery tool; the one on this page is a rebuild with its own results.</li>
+    <li>The rebuilt recovery tool declined 13 of 138 builds that do have a fixed set of targets.</li>
+    <li>The harmless rewrites in the bug test were simple ones, made for the test.</li>
+    <li>Whether the report helps an AI reviewer hasn't been shown: the first test of that was unfair.</li>
+    <li>The diff tool missed 5 of the 55 bugs.</li>
+    <li>Conditions on joins are untested.</li>
+  </ul>
+</div></section>
+
+<style>.refs{padding-left:20px}.refs li{margin-bottom:10px}</style>
+<section id="sources" style="border-bottom:0"><div class="wrap">
+  <h2>Sources</h2>
+  <ol class="refs">
+    <li>C. Böhm and G. Jacopini. Flow diagrams, Turing machines and languages with only two formation rules. <em>Communications of the ACM</em> 9(5), 366–371, 1966. <a href="https://doi.org/10.1145/355592.365646">doi:10.1145/355592.365646</a></li>
+    <li>W. W. Peterson, T. Kasami and N. Tokura. On the capabilities of while, repeat, and exit statements. <em>Communications of the ACM</em> 16(8), 503–512, 1973. <a href="https://doi.org/10.1145/355609.362337">doi:10.1145/355609.362337</a></li>
+    <li>S. Rao Kosaraju. Analysis of structured programs. <em>Journal of Computer and System Sciences</em> 9(3), 232–255, 1974. <a href="https://doi.org/10.1016/S0022-0000(74)80043-7">doi:10.1016/S0022-0000(74)80043-7</a></li>
+    <li>J. Janssen and H. Corporaal. Making graphs reducible with controlled node splitting. <em>ACM TOPLAS</em> 19(6), 1031–1052, 1997. <a href="https://doi.org/10.1145/267959.269971">doi:10.1145/267959.269971</a></li>
+    <li>L. Carter, J. Ferrante and C. Thomborson. Folklore confirmed: reducible flow graphs are exponentially larger. <em>POPL 2003</em>, 106–114. <a href="https://doi.org/10.1145/640128.604141">doi:10.1145/640128.604141</a></li>
+    <li>N. Ramsey. Beyond Relooper: recursive translation of unstructured control flow to structured control flow. <em>Proc. ACM Program. Lang.</em> 6 (ICFP), 2022. <a href="https://doi.org/10.1145/3547621">doi:10.1145/3547621</a></li>
+    <li>T. Yokoyama, H. B. Axelsen and R. Glück. Fundamentals of reversible flowchart languages. <em>Theoretical Computer Science</em> 611, 87–115, 2016. <a href="https://doi.org/10.1016/j.tcs.2015.07.046">doi:10.1016/j.tcs.2015.07.046</a></li>
+    <li>R. Widyasari et al. BugsInPy: a database of existing bugs in Python programs. <em>ESEC/FSE 2020</em>, 1556–1560. <a href="https://doi.org/10.1145/3368089.3417943">doi:10.1145/3368089.3417943</a></li>
+    <li>W3C. WebGPU Shading Language (WGSL). <a href="https://www.w3.org/TR/WGSL/">w3.org/TR/WGSL</a></li>
+    <li>Khronos Group. SPIR-V specification: structured control flow, <code>OpSelectionMerge</code> and <code>OpLoopMerge</code>. <a href="https://registry.khronos.org/SPIR-V/">registry.khronos.org/SPIR-V</a></li>
+  </ol>
+</div></section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const CLAIMS = [
+  ['5:43', 'gpu', 'On GPUs, scoped jumps never needed copied code; any-join jumps grew programs up to a median 15×', 'run', 'Rerun it here'],
+  ['4:10', 'recovery', 'Compiled code, including a Doom function, recovered into branches and joins', 'run', 'Replicated · code on this page'],
+  ['7:08', 'review', 'Flagged 50 of 55 hidden bugs, and none of the harmless rewrites', 'run', 'Raw data on this page'],
+  ['6:48', 'barriers', 'A barrier is a join across threads; the compiler checks every thread reaches it', 'meas', 'Implemented · compiler not public'],
+  ['4:47', 'invariance', 'Abstraction invariance: as long as jumps stay inside their loops, nothing is reshaped between levels', 'arg', 'Argument + sources'],
+  ['0:16', 'model', 'Five node types, two rules, loops as shapes, jumps only to joins', 'def', 'Definition'],
+  ['7:25', 'joins', 'Conditions on joins give async, interrupts and timeouts with no new node type', 'idea', 'Untested idea'],
+];
+$('#claimlist').innerHTML = CLAIMS.map(([t, id, c, k, l]) => `<li><span class="t">${t}</span><a href="#${id}">${c}</a><span class="tag ${k}">${l}</span></li>`).join('');
+
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const frac = (a, b) => `${a.toLocaleString()} / ${b.toLocaleString()}`;
+
+fetch('data/results.json').then(r => r.json()).then(R => {
+  const M = {};
+  for (const mode of ['scoped', 'any']) {
+    const rs = R.filter(r => r.mode === mode), ok = rs.filter(r => !r.blowup), irr = rs.filter(r => !r.reducible);
+    const gpuG = ok.filter(r => 'gen_gpu' in r), gpuD = rs.filter(r => 'dir_gpu' in r);
+    M[mode] = {
+      n: rs.length, nodes: med(rs.map(r => r.n_real)), irr: irr.length,
+      copied: ok.filter(r => r.copies > 0).length,
+      growth: med(irr.filter(r => !r.blowup).map(r => r.n_after / r.n_real)),
+      gmax: Math.max(...irr.filter(r => !r.blowup).map(r => r.n_after / r.n_real), 0),
+      gEq: ok.filter(r => r.gen_equiv).length, gNaga: ok.filter(r => r.gen_naga).length, gGpu: gpuG.filter(r => r.gen_gpu).length, gGpuN: gpuG.length, ok: ok.length,
+      dEq: rs.filter(r => r.dir_equiv).length, dNaga: rs.filter(r => r.dir_naga).length, dGpu: gpuD.filter(r => r.dir_gpu).length, dGpuN: gpuD.length,
+    };
+  }
+  const s = M.scoped, a = M.any;
+  $('#stats').innerHTML = [
+    ['good', s.copied, `of ${s.n.toLocaleString()} scoped programs needed copied code`],
+    ['bad', `${Math.round(100 * a.irr / a.n)}%`, `of any-join programs had a loop with two ways in`],
+    ['good', `${s.dGpu} / ${s.dGpuN}`, 'direct lowerings that ran right on WebGPU'],
+    ['bad', '15.4×', 'median growth at about 160 nodes, any-join'],
+  ].map(([k, b, t]) => `<div class="stat ${k}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+  const rows = [
+    ['median nodes', s.nodes, a.nodes],
+    ['loops with two ways in (irreducible)', frac(s.irr, s.n), frac(a.irr, a.n)],
+    ['needed copied code', frac(s.copied, s.n), frac(a.copied, a.n)],
+    ['growth when copied: median / max', '—', `${a.growth.toFixed(2)}× / ${a.gmax.toFixed(2)}×`],
+    ['general structurer: correct', frac(s.gEq, s.ok), frac(a.gEq, a.ok)],
+    ['general structurer: valid WGSL', frac(s.gNaga, s.ok), frac(a.gNaga, a.ok)],
+    ['general structurer: ran right on WebGPU', frac(s.gGpu, s.gGpuN), frac(a.gGpu, a.gGpuN)],
+    ['direct lowering: correct', frac(s.dEq, s.n), 'not possible'],
+    ['direct lowering: valid WGSL', frac(s.dNaga, s.n), 'not possible'],
+    ['direct lowering: ran right on WebGPU', frac(s.dGpu, s.dGpuN), 'not possible'],
+  ];
+  $('#maintable tbody').innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td></tr>`).join('');
+  $('#livenote').textContent = `Computed in your browser just now from all ${R.length.toLocaleString()} records in data/results.json.`;
+}).catch(() => { $('#livenote').textContent = 'The raw results file could not be loaded here.'; });
+
+Promise.all([fetch('data/sweep.json').then(r => r.json()), fetch('data/sweep_big.json').then(r => r.json())]).then(([sw, big]) => {
+  const any = sw.filter(r => r.mode === 'any').concat([big]);
+  const scoped = sw.filter(r => r.mode === 'scoped');
+  const top = 16;
+  $('#growbars').innerHTML = any.map((r, i) => {
+    const sc = scoped[i];
+    const lab = `~${Math.round(r.median_nodes)} nodes`;
+    const n = r.programs || 300;
+    return `<div class="bar"><span>${esc(lab)}</span><span class="track"><span class="fill" style="display:block;width:${Math.min(100, 100 * r.growth_median / top)}%"></span></span><span class="v">${esc(r.growth_median.toFixed(2))}×</span></div>
+      <div class="note" style="margin:-6px 0 4px 8.1em">${esc(`${r.irreducible} of ${n} irreducible`)}${r.blowups ? esc(`, ${r.blowups} hit the 50× cap`) : ''}${sc ? esc(` · scoped: ${sc.irreducible} of 300`) : ''}</div>`;
+  }).join('');
+});
+
+const FILES = [
+  ['vx.py', 'code/vx.py', 'generator, graph builder, reference interpreter'],
+  ['structure.py', 'code/structure.py', 'reducibility, node splitting, structuring, WGSL writer'],
+  ['bench.py', 'code/bench.py', 'main run'],
+  ['gpu.py', 'code/gpu.py', 'runs WGSL through wgpu'],
+  ['report.py', 'code/report.py', 'main table'],
+  ['sweep.py', 'code/sweep.py', 'size sweep'],
+  ['sweep_big.py', 'code/sweep_big.py', 'largest size'],
+  ['quick.py', 'code/quick.py', 'quick self-check'],
+  ['page_runner.py', 'code/page_runner.py', 'what the Run button runs'],
+  ['sweep.json', 'data/sweep.json', 'size sweep results'],
+  ['sweep_big.json', 'data/sweep_big.json', 'largest size results'],
+  ['scoped_0_direct.wgsl', 'wgsl/scoped_0_direct.wgsl', 'sample output'],
+  ['scoped_0_general.wgsl', 'wgsl/scoped_0_general.wgsl', 'sample output'],
+  ['any_1134_general.wgsl', 'wgsl/any_1134_general.wgsl', 'sample output, irreducible'],
+];
+$('#files').innerHTML = FILES.map(([n, p, d], i) => `<button data-i="${i}" aria-pressed="false" title="${esc(d)}">${esc(n)}</button>`).join('') +
+  `<span class="note" style="align-self:center">results.json (1 MB) is read by the table above</span>`;
+$('#files').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('#files').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  const [n, p] = FILES[+b.dataset.i];
+  $('#codeview').textContent = `Loading ${n}…`; const sv = $('#codeview-save'); sv.href = p; sv.hidden = false;
+  fetch(p).then(r => r.text()).then(t => { $('#codeview').textContent = t; }).catch(() => { $('#codeview').textContent = 'Could not load ' + n; });
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.copy'); if (!b) return;
+  const t = document.getElementById(b.dataset.copy).textContent;
+  navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }, () => { b.textContent = 'Select and copy'; });
+});
+
+const get = p => fetch(p).then(r => { if (!r.ok) throw 0; return r.json(); });
+Promise.all(['indirect', 'doom', 'sabotage'].map(n => get(`recovery/${n}_results.json`)).concat(get('recovery/recovered.json'))).then(([I, D, S, T]) => {
+  const okd = I.filter(r => r.result === 'match'), dec = I.filter(r => r.result === 'declined'), ctl = dec.filter(r => r.program.includes('negative'));
+  const sum = (a, k) => a.reduce((t, r) => t + (r[k] || 0), 0), num = n => n.toLocaleString();
+  $('#recstats').innerHTML = [
+    ['good', `${num(sum(D, 'passed'))}`, `of ${num(sum(D, 'cases'))} Doom cases matched, over ${D.length} compiler settings`],
+    ['good', `${okd.length} / ${I.length}`, `builds recovered and matched on all inputs; ${I.filter(r => r.result === 'WRONG').length} came out wrong`],
+    ['good', sum(okd, 'missed_targets'), 'indirect-jump targets missed'],
+    ['', dec.length, `builds declined: ${ctl.length} were the control that can only be decided at run time, ${dec.length - ctl.length} were gaps`],
+  ].map(([k, b, t]) => `<div class="stat ${k}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+  $('#doomtable tbody').innerHTML = D.map(r => `<tr><td>${esc(r.compiler + ' ' + r.opt)}</td><td class="n">${num(r.passed)} / ${num(r.cases)}</td><td class="n">${esc(r.joins)}</td><td class="n">${esc(r.branches)}</td></tr>`).join('');
+  $('#sabn').textContent = S.tried; $('#sabc').textContent = S.caught;
+  const cfg = [...new Set(I.map(r => r.compiler + ' ' + r.opt))], progs = [...new Set(I.map(r => r.program))];
+  const pick = (k, l) => `<button class="pick" data-k="${esc(k)}" aria-label="${esc('Read ' + l)}">✓</button>`;
+  $('#rectable thead').innerHTML = `<tr><th class="name">Pattern</th>${cfg.map(c => `<th>${esc(c)}</th>`).join('')}</tr>`;
+  $('#rectable tbody').innerHTML = `<tr><td class="name">Doom: EV_DoLockedDoor</td>${D.map(r => `<td>${pick(`doom_${r.compiler}${r.opt}`, 'Doom')}</td>`).join('')}</tr>` + progs.map(p =>
+    `<tr><td class="name">${esc(p.slice(3).replace(/_/g, ' '))}</td>${cfg.map(c => { const r = I.find(x => x.program === p && x.compiler + ' ' + x.opt === c);
+      return `<td>${r.result === 'match' ? pick(`${p}_${r.compiler}${r.opt}`, p + ' ' + c) : `<span class="note" title="${esc(r.why || '')}">${esc(r.result)}</span>`}</td>`; }).join('')}</tr>`).join('');
+  const show = k => { $('#recview').textContent = `# ${k.replace(/_/g, ' ')}\n# next N / jump N count \`node\` lines in file order\n\n${T[k]}`; };
+  $('#rectable').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) { show(b.dataset.k); $('#recview').scrollIntoView({ block: 'nearest' }); } });
+  show('doom_gcc-O2');
+}).catch(() => { $('#recstats').innerHTML = '<p class="note">The recovery results could not be loaded here.</p>'; });
+Promise.all([get('review/results.json'), get('review/tasks.json')]).then(([R, T]) => {
+  const base = q => q.split('.').pop();
+  const flags = t => new Set([...t.prompts['diff+ddiff'].slice(t.prompts.diff.length).matchAll(/^(\S+?): /gm)].map(m => base(m[1])));
+  let hit = 0, harmless = 0, wrong = 0; const missed = [];
+  for (const t of T) { const f = flags(t); t.truth.some(q => f.has(base(q))) ? hit++ : missed.push(t.id);
+    for (const d of t.decoys) { harmless++; if (f.has(base(d.split('::').pop()))) wrong++; } }
+  $('#revstats').innerHTML = [['good', `${hit} / ${T.length}`, 'real bugs where the buggy function was flagged'], ['good', `${wrong} / ${harmless}`, 'harmless rewrites flagged'],
+    ['', missed.length, 'bugs missed'], ['', '0', 'AI models involved in this count']].map(([k, b, t]) => `<div class="stat ${k}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+  $('#revmissed').textContent = missed.join(', ');
+  const NAMES = { 'diff': 'Plain diff', 'diff+ddiff': 'Diff + report', 'ddiff+code': 'Report + code, no diff' };
+  const wil = (k, n) => { const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return `${Math.round(100 * (c - h))}–${Math.round(100 * (c + h))}%`; };
+  $('#revtable tbody').innerHTML = Object.entries(NAMES).map(([a, l]) => { const x = R.filter(r => r.arm === a), k = x.filter(r => r.ok).length;
+    const tok = x.reduce((t, r) => t + r.prompt_tokens + r.thinking_tokens + r.output_tokens, 0);
+    return `<tr><td>${l}</td><td class="n">${k}/${x.length} (${Math.round(100 * k / x.length)}%)</td><td class="n">${wil(k, x.length)}</td><td class="n">${Math.round(tok / k).toLocaleString()}</td></tr>`; }).join('');
+  $('#revnote').textContent = `Computed in your browser from all ${R.length} raw answers.`;
+  $('#misses tbody').innerHTML = R.filter(r => r.arm === 'diff' && !r.ok).map(r => { const w = (r.text.match(/"why"\s*:\s*"((?:[^"\\]|\\.)*)/) || [, r.text])[1].replace(/\\"/g, '"');
+    return `<tr><td>${esc(r.id)}</td><td><code>${esc(r.answer)}</code></td><td><code>${esc(r.truth[0])}</code></td><td>${esc(w)}</td><td>${r.id === 'thefuck-2' ? '<b>No</b>' : 'Yes, wrong name'}</td></tr>`; }).join('');
+  $('#revbug').innerHTML = [...T].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })).map(t => `<option>${esc(t.id)}</option>`).join('');
+  const show = () => { const t = T.find(t => t.id === $('#revbug').value), a = $('#revarm').value, r = R.find(r => r.id === t.id && r.arm === a);
+    $('#revprompt').textContent = t.prompts[a]; $('#revprompt').scrollTop = 0;
+    $('#revans').textContent = `Right name: ${t.truth.join(' or ')}. Gemini said: ${r.answer} (${r.ok ? 'right' : 'wrong'}). The full prompt:`; };
+  $('#revbug').addEventListener('change', show); $('#revarm').addEventListener('change', show); show();
+}).catch(() => { $('#revnote').textContent = 'The raw answers could not be loaded here.'; });
+const VF = ['build_tokenbench2.py', 'run_tokenbench.py', 'report_tokenbench.py', 'ddiff_core.py', 'ddiff_analyze.py', 'ddiff_cli.py', 'ddiff_report.py', 'ddiff_guard.py', 'ddiff_gitio.py', 'ddiff___init__.py', 'ddiff___main__.py', 'ddiff_pyproject.toml', 'ddiff_README.txt'];
+$('#revfiles').innerHTML = VF.map(n => `<button data-n="${n}" aria-pressed="false">${n}</button>`).join('');
+$('#revfiles').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('#revfiles').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  const sv = $('#revcode-save'); sv.href = 'review/' + b.dataset.n; sv.hidden = false;
+  fetch('review/' + b.dataset.n).then(r => r.text()).then(t => { $('#revcode').textContent = t; }).catch(() => { $('#revcode').textContent = 'Could not load ' + b.dataset.n; });
+});
+const RF = ['recover.py', 'run_vertex.py', 'make_programs.py', 'run_indirect.py', 'run_doom.py', 'harness.c', 'sabotage.py', 'indirect_results.json', 'doom_results.json', 'sabotage_results.json'];
+$('#recfiles').innerHTML = RF.map(n => `<button data-n="${n}" aria-pressed="false">${n}</button>`).join('');
+$('#recfiles').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('#recfiles').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  const sv = $('#reccode-save'); sv.href = 'recovery/' + b.dataset.n; sv.hidden = false;
+  fetch('recovery/' + b.dataset.n).then(r => r.text()).then(t => { $('#reccode').textContent = t; }).catch(() => { $('#reccode').textContent = 'Could not load ' + b.dataset.n; });
+});
+
+const SIZES = { s: [10, 26, 3, 0], m: [40, 60, 5, 10000], l: [90, 130, 8, 10000] };
+let py = null, RES = null;
+const status = t => { $('#status').textContent = t; };
+async function loadPy() {
+  if (py) return py;
+  status('Loading Python (Pyodide) in your browser…');
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js'; s.onload = ok; s.onerror = bad; document.head.append(s); });
+  py = await loadPyodide();
+  for (const f of ['vx.py', 'structure.py', 'page_runner.py']) py.FS.writeFile(f, await (await fetch('code/' + f)).text());
+  py.runPython('import sys; sys.path.insert(0, "."); import page_runner');
+  return py;
+}
+$('#go').addEventListener('click', async () => {
+  const btn = $('#go'); btn.disabled = true;
+  try {
+    const mode = $('#mode').value, [lo, hi, w, base] = SIZES[$('#size').value], count = +$('#count').value;
+    const p = await loadPy();
+    if (!RES && $('#size').value === 's') RES = await (await fetch('data/results.json')).json().catch(() => null);
+    const rows = []; let sample = null; const step = 10; const t0 = performance.now();
+    for (let k = 0; k < count; k += step) {
+      const seeds = Array.from({ length: Math.min(step, count - k) }, (_, j) => base + k + j);
+      const show = seeds.includes(base + 3) ? base + 3 : -1;
+      p.globals.set('ARGS', p.toPy([mode, seeds, lo, hi, w, show]));
+      const out = JSON.parse(p.runPython('import json; json.dumps(page_runner.run(*ARGS))'));
+      rows.push(...out.rows); if (out.sample) sample = out.sample;
+      $('#bar').style.width = `${100 * rows.length / count}%`;
+      status(`Ran ${rows.length} of ${count} programs…`);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const irr = rows.filter(r => !r.reducible), done = irr.filter(r => !r.blowup);
+    const g = med(done.map(r => r.after / r.n)), eq = rows.filter(r => r.equiv).length, cap = irr.length - done.length;
+    let agree = '';
+    if ($('#size').value === 's' && RES) {
+      const ref = new Map(RES.filter(r => r.mode === mode).map(r => [r.seed, r]));
+      const same = rows.filter(r => { const q = ref.get(r.seed); return q && q.reducible === r.reducible && (r.blowup || q.n_after === r.after); }).length;
+      agree = `<li>Agrees with the published raw results on <b>${same} of ${rows.length}</b> programs (same reducibility and same size after copying).</li>`;
+    }
+    $('#runout').innerHTML = `<ul>
+      <li>Median size: <b>${esc(med(rows.map(r => r.n)))}</b> nodes.</li>
+      <li>Loops with two ways in: <b>${irr.length} of ${rows.length}</b>.</li>
+      <li>${irr.length ? `Growth after copying, median: <b>${esc(isNaN(g) ? '—' : g.toFixed(2) + '×')}</b>${cap ? `, and ${cap} hit the 50× cap` : ''}.` : 'Nothing needed copying.'}</li>
+      <li>Structured result matched the reference interpreter: <b>${eq} of ${rows.length - cap}</b>.</li>${agree}</ul>
+      ${sample ? `<p class="note">Seed ${base + 3}: the generated Vertex program, then the WGSL it became.</p><div class="two"><pre class="board">${esc(sample.text)}</pre><pre class="board">${esc(sample.wgsl)}</pre></div>` : ''}`;
+    status(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+  } catch (err) {
+    status('Could not run here: ' + (err && err.message ? err.message : err) + '. The commands below run the same code locally.');
+  } finally { btn.disabled = false; }
+});
+}
+</script>
+</body>
+</html>

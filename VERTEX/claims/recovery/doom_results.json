@@ -1,0 +1,92 @@
+[
+{
+"compiler": "gcc",
+"opt": "-O0",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 25,
+"joins": 3,
+"branches": 16,
+"indirect": 0
+},
+{
+"compiler": "gcc",
+"opt": "-O1",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 18,
+"joins": 3,
+"branches": 12,
+"indirect": 0
+},
+{
+"compiler": "gcc",
+"opt": "-O2",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 18,
+"joins": 3,
+"branches": 12,
+"indirect": 0
+},
+{
+"compiler": "gcc",
+"opt": "-Os",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 18,
+"joins": 3,
+"branches": 12,
+"indirect": 0
+},
+{
+"compiler": "clang",
+"opt": "-O0",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 23,
+"joins": 3,
+"branches": 14,
+"indirect": 0
+},
+{
+"compiler": "clang",
+"opt": "-O2",
+"passed": 3055,
+"cases": 3055,
+"paths": {
+"called EV_DoDoor": 2912,
+"called S_StartSound": 96,
+"refused, no call": 47
+},
+"blocks": 17,
+"joins": 3,
+"branches": 11,
+"indirect": 0
+}
+]

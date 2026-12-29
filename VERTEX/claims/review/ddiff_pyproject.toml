@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ddiff"
+version = "0.3.0"
+description = "What a Python change does to behaviour, not just to text: a dependency diff for reviews and agent refactor checks."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+ddiff = "ddiff.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
