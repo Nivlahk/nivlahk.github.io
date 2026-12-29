@@ -57,7 +57,7 @@ nav b,nav a{flex:none}nav b{font-weight:700;margin-right:6px}nav a{color:inherit
   <div>
     <h1>Every claim in the video, and how to check it</h1>
     <p class="lead">This page goes with <em>There Are Only Five Kinds of Step</em>. For each claim it shows the timestamp, what backs it up, how strong that backing is, and what's still open. The main result, the GPU test, you can rerun right here from the same code I used.</p>
-    <p class="note">Timestamps match the 9:04 cut. Labels say how much you can check: <b>rerun it here</b> means the code and raw data are on this page.</p>
+    <p class="note">Timestamps are for the 9:04 version of the video. Labels say how much you can check: <b>rerun it here</b> means the code and raw data are on this page.</p>
   </div>
   <svg viewBox="0 0 520 430" role="img" aria-label="A flowchart from the video: a join, a branch testing x greater than 0, a step that subtracts one from x and a red arrow back to the join, forming a loop">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
@@ -96,9 +96,10 @@ section{padding:52px 0;border-bottom:1px solid var(--line)}
 .tag.run{color:var(--green)}.tag.meas{color:var(--blue)}.tag.arg{color:var(--soft)}.tag.idea{color:var(--red);border-style:dashed}.tag.def{color:var(--ink)}
 @media(max-width:640px){.claims li{grid-template-columns:4em minmax(0,1fr)}.claims .tag{grid-column:2;justify-self:start}}
 </style>
+<noscript><p class="wrap" style="padding-block:14px;margin:0"><b>Scripts are off.</b> Every result below is saved in the page, and file names are plain links. Only the Run button and the pickers need scripts.</p></noscript>
 <section id="index"><div class="wrap">
   <h2>The claims, ranked by how much you can check</h2>
-  <ul class="claims" id="claimlist"></ul>
+  <ul class="claims" id="claimlist"><li><span class="t">5:43</span><a href="#gpu">On GPUs, scoped jumps never needed copied code; any-join jumps grew programs up to a median 15×</a><span class="tag run">Rerun it here</span></li><li><span class="t">4:10</span><a href="#recovery">Compiled code, including a Doom function, recovered into branches and joins</a><span class="tag run">Replicated · code on this page</span></li><li><span class="t">7:08</span><a href="#review">Flagged 50 of 55 hidden bugs, and none of the harmless rewrites</a><span class="tag run">Raw data on this page</span></li><li><span class="t">6:48</span><a href="#barriers">A barrier is a join across threads; the compiler checks every thread reaches it</a><span class="tag meas">Implemented · compiler not public</span></li><li><span class="t">4:47</span><a href="#invariance">Abstraction invariance: as long as jumps stay inside their loops, nothing is reshaped between levels</a><span class="tag arg">Argument + sources</span></li><li><span class="t">0:16</span><a href="#model">Five node types, two rules, loops as shapes, jumps only to joins</a><span class="tag def">Definition</span></li><li><span class="t">7:25</span><a href="#joins">Conditions on joins give async, interrupts and timeouts with no new node type</a><span class="tag idea">Untested idea</span></li></ul>
 </div></section>
 
 <style>
@@ -112,6 +113,8 @@ section{padding:52px 0;border-bottom:1px solid var(--line)}
 .limits{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-top:18px}
 .limits h4{margin:0 0 6px;font-size:16px}.limits ul{margin:0;padding-left:20px}
 .head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline}
+.notproof{border:1.5px dashed var(--red);border-radius:8px;padding:10px 16px;margin:0 0 20px}.notproof b{color:var(--red)}
+.files a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:6px;font-size:15px;color:var(--ink);text-decoration:none}
 </style>
 <section id="model"><div class="wrap">
   <div class="head"><h2>The model</h2><span class="tag def">Definition</span></div>
@@ -144,13 +147,14 @@ print s</pre>
 <section id="recovery"><div class="wrap">
   <div class="head"><h2>Compiled code is already branches and joins</h2><span class="tag run">Replicated · code on this page</span></div>
   <p class="said"><b>4:10</b>I recovered the branches and joins from the compiled machine code automatically, including a door function from Doom. On that function, all 18 test cases matched the original binary. Across 144 more builds, it recovered 125, and every one matched the original. The rest, it declined rather than guessed.</p>
+  <p class="notproof"><b>What this doesn't prove:</b> that it works on any compiled program. The tool relied on symbol tables, worked one function at a time, and declined 13 of the 138 builds that could have been recovered. No jump target was missed on these inputs, but the lists can include extras. For the 3,055-case Doom run, inlining was off and the functions it calls were stubs.</p>
   <p><b>There are two runs.</b> The 18 Doom cases come from the first one, whose tool isn't posted. On December 28, 2026 the test was rebuilt from scratch with a new tool and new test programs. The 144 builds are from that second run, which also redid the Doom function with 3,055 cases. Everything from the second run is below.</p>
-  <div class="stats" id="recstats"></div>
+  <div class="stats" id="recstats"><div class="stat good"><b>18,330</b><span>of 18,330 Doom cases matched, over 6 compiler settings</span></div><div class="stat good"><b>125 / 144</b><span>builds recovered and matched on all inputs; 0 came out wrong</span></div><div class="stat good"><b>0</b><span>indirect-jump targets missed</span></div><div class="stat "><b>19</b><span>builds declined: 6 were the control that can only be decided at run time, 13 were gaps</span></div></div>
   <div class="two">
     <div>
       <h3>Doom's EV_DoLockedDoor</h3>
       <p>id Software's own <code>p_doors.c</code>, unmodified, compiled for 64-bit x86. The tool reads only the compiled file (machine code, data and symbol table), never the source, and writes Vertex text. That text is then run and compared with the real program on 3,055 cases: 47 line types, with every combination of the six keys, plus no player at all. A case passes only if the return value, every call and its arguments, and every byte of the line, player and object structs agree.</p>
-      <table class="stack" id="doomtable"><thead><tr><th>Compiler</th><th class="n">Matched</th><th class="n">Joins</th><th class="n">Branches</th></tr></thead><tbody></tbody></table>
+      <table class="stack" id="doomtable"><thead><tr><th>Compiler</th><th class="n">Matched</th><th class="n">Joins</th><th class="n">Branches</th></tr></thead><tbody><tr><td data-l="Compiler">gcc -O0</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">16</td></tr><tr><td data-l="Compiler">gcc -O1</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">12</td></tr><tr><td data-l="Compiler">gcc -O2</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">12</td></tr><tr><td data-l="Compiler">gcc -Os</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">12</td></tr><tr><td data-l="Compiler">clang -O0</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">14</td></tr><tr><td data-l="Compiler">clang -O2</td><td class="n" data-l="Matched">3,055 / 3,055</td><td class="n" data-l="Joins">3</td><td class="n" data-l="Branches">11</td></tr></tbody></table>
     </div>
     <div>
       <h3>Can the checker fail?</h3>
@@ -164,9 +168,93 @@ print s</pre>
     </div>
   </div>
   <h3>Indirect jumps: 24 patterns, 6 compiler settings each, 192 inputs per build</h3>
-  <p class="note"><b>✓</b> every input matched and no target was missing. <b>declined</b> the tool couldn't prove the set of targets, so it gave no answer. Built from <code>recovery/indirect_results.json</code> in your browser. Click a ✓ to read the recovered text.</p>
-  <div class="scroll"><table id="rectable"><thead></thead><tbody></tbody></table></div>
-  <div class="codebox" style="margin-top:16px"><button class="copy" data-copy="recview">Copy</button><pre class="board" id="recview" style="max-height:460px;overflow:auto">Loading…</pre></div>
+  <p class="note"><b>✓</b> every input matched and no target was missing. <b>declined</b> the tool couldn't prove the set of targets, so it gave no answer. Built from <code>recovery/indirect_results.json</code>. Click a ✓ to read the recovered text.</p>
+  <div class="scroll"><table id="rectable"><thead><tr><th class="name">Pattern</th><th>gcc -O0</th><th>gcc -O1</th><th>gcc -O2</th><th>gcc -Os</th><th>clang -O0</th><th>clang -O2</th></tr></thead><tbody><tr><td class="name">Doom: EV_DoLockedDoor</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">dense switch</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">fallthrough</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">offset range</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">holes</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">sparse</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">multi cluster</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">nested switch</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">state machine</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">byte switch</td><td><span class="pick">✓</span></td><td><span class="note" title="a table entry, 0x0, is not code">declined</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">no default</td><td><span class="note" title="nothing in the code limits the index into the table">declined</span></td><td><span class="note" title="nothing in the code limits the index into the table">declined</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="note" title="nothing in the code limits the index into the table">declined</span></td><td><span class="note" title="nothing in the code limits the index into the table">declined</span></td></tr><tr><td class="name">two switches</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">shared cases</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">negative range</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">large switch</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">computed goto</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">bytecode loop</td><td><span class="pick">✓</span></td><td><span class="note" title="the target is only known at run time">declined</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="note" title="the target is only known at run time">declined</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">offset goto</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">function table</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">table tail call</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">struct table</td><td><span class="note" title="a table entry, 0x1, is not code">declined</span></td><td><span class="note" title="a table entry, 0x1, is not code">declined</span></td><td><span class="note" title="the target is only known at run time">declined</span></td><td><span class="note" title="a table entry, 0x100000000004018, is not code">declined</span></td><td><span class="note" title="a table entry, 0x100000000004019, is not code">declined</span></td><td><span class="note" title="the table address is only known at run time">declined</span></td></tr><tr><td class="name">virtual call</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">virtual loop</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">virtual tail</td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td><td><span class="pick">✓</span></td></tr><tr><td class="name">negative control</td><td><span class="note" title="the target is read from 0x4abb10, which the program can write">declined</span></td><td><span class="note" title="the target is read from 0x4abb50, which the program can write">declined</span></td><td><span class="note" title="the target is read from 0x4abb50, which the program can write">declined</span></td><td><span class="note" title="the target is read from 0x4abb50, which the program can write">declined</span></td><td><span class="note" title="the target is read from 0x4adb10, which the program can write">declined</span></td><td><span class="note" title="the target is read from 0x4adb10, which the program can write">declined</span></td></tr></tbody></table></div>
+  <div class="codebox" style="margin-top:16px"><button class="copy" data-copy="recview">Copy</button><pre class="board" id="recview" style="max-height:460px;overflow:auto"># doom gcc-O2
+# next N / jump N count `node` lines in file order
+
+0x401ad0: mov rdx, qword ptr [rdx + 0xc0]
+0x401ad7: test rdx, rdx
+if e
+    0x401ba8: xor eax, eax
+    0x401baa: ret
+else
+    0x401ae0: sub rsp, 8
+    0x401ae4: movzx eax, word ptr [rdi + 0x1a]
+    0x401ae8: cmp ax, 0x87
+    if g
+        0x401b70: sub ax, 0x88
+        0x401b74: cmp ax, 1
+        if a
+            next 3
+        else
+            0x401b7a: mov ecx, dword ptr [rdx + 0x4c]
+            0x401b7d: test ecx, ecx
+            if ne
+                next 3
+            else
+                0x401b81: mov eax, dword ptr [rdx + 0x58]
+                0x401b84: test eax, eax
+                if ne
+                    next 3
+                else
+                    0x401b8c: mov qword ptr [rdx + 0xe0], 0x481190
+                    0x401b97: mov esi, 0x22
+                    0x401b9c: xor edi, edi
+                    0x401b9e: call 0x401825   # S_StartSound
+                    next 2
+    else
+        0x401af2: cmp ax, 0x85
+        if g
+            0x401b10: mov r9d, dword ptr [rdx + 0x50]
+            0x401b14: test r9d, r9d
+            if ne
+                next 3
+            else
+                0x401b19: mov r8d, dword ptr [rdx + 0x5c]
+                0x401b1d: test r8d, r8d
+                if ne
+                    next 3
+                else
+                    0x401b22: mov qword ptr [rdx + 0xe0], 0x481160
+                    0x401b2d: mov esi, 0x22
+                    0x401b32: xor edi, edi
+                    0x401b34: call 0x401825   # S_StartSound
+                    next 2
+        else
+            0x401af8: cmp ax, 0x63
+            if e
+                next 1
+            else
+                0x401afe: cmp ax, 0x85
+                if e
+                    next 1
+                else
+                    next 3
+            node
+            0x401b40: mov r11d, dword ptr [rdx + 0x48]
+            0x401b44: test r11d, r11d
+            if ne
+                next 2
+            else
+                0x401b49: mov r10d, dword ptr [rdx + 0x54]
+                0x401b4d: test r10d, r10d
+                if ne
+                    next 2
+                else
+                    0x401b52: mov qword ptr [rdx + 0xe0], 0x481130
+                    0x401b5d: mov esi, 0x22
+                    0x401b62: xor edi, edi
+                    0x401b64: call 0x401825   # S_StartSound
+                    next 1
+    node
+    0x401b39: xor eax, eax
+    0x401b3b: add rsp, 8
+    0x401b3f: ret
+    node
+    0x401b04: add rsp, 8
+    end 0x4017d5   # EV_DoDoor
+</pre></div>
   <h3>Rerun it</h3>
   <p class="note">On Linux or WSL (Ubuntu). Save the files below into one folder, with <code>harness.c</code> inside a <code>doom</code> subfolder.</p>
   <div class="codebox"><button class="copy" data-copy="recrepro">Copy</button>
@@ -177,7 +265,7 @@ python3 make_programs.py                       # writes the 24 test programs
 python3 run_indirect.py                        # compile, recover, run, compare
 python3 run_doom.py DOOM/linuxdoom-1.10        # the Doom function
 python3 sabotage.py                            # break the texts and see if the checker notices</pre></div>
-  <div class="files" id="recfiles"></div>
+  <div class="files" id="recfiles"><a href="recovery/recover.py">recover.py</a><a href="recovery/run_vertex.py">run_vertex.py</a><a href="recovery/make_programs.py">make_programs.py</a><a href="recovery/run_indirect.py">run_indirect.py</a><a href="recovery/run_doom.py">run_doom.py</a><a href="recovery/harness.c">harness.c</a><a href="recovery/sabotage.py">sabotage.py</a><a href="recovery/indirect_results.json">indirect_results.json</a><a href="recovery/doom_results.json">doom_results.json</a><a href="recovery/sabotage_results.json">sabotage_results.json</a></div>
   <div class="codebox"><button class="copy" data-copy="reccode">Copy</button><a class="save" id="reccode-save" hidden download>Save file</a><pre class="board" id="reccode" style="max-height:460px;overflow:auto">Pick a file above.</pre></div>
   <div class="limits"><h4>Limits</h4><ul>
     <li>Not everything with a fixed set of targets was recovered: 13 of the 138 builds that have one were declined. They're handler tables stored in structs, switches whose compiler dropped the range check, two bytecode loops and one byte switch.</li>
@@ -240,20 +328,25 @@ python3 sabotage.py                            # break the texts and see if the 
 <section id="gpu"><div class="wrap">
   <div class="head"><h2>On a GPU: scoped jumps never needed copying</h2><span class="tag run">Rerun it here</span></div>
   <p class="said"><b>5:43</b>I generated 4,000 random Vertex programs and turned each one into WGSL two ways. … When jumps only land on joins of the loops they're inside, every program went straight from the text with nothing copied. And every one that I ran on a real WebGPU stack came out right. … By 160 nodes, the median grew to 15 times its original size, and some grew past 50 times.</p>
+  <p class="notproof"><b>What this doesn't prove:</b> anything about real GPU kernels. The programs were randomly generated, most of them small, and the WebGPU runs used a Vulkan driver on the CPU.</p>
 
-  <p id="livenote" class="note">Computing the figures below from the raw results file…</p>
-  <div class="stats" id="stats"></div>
+  <p id="livenote" class="note">Saved figures, computed from the 4,000 records in data/results.json. Your browser recomputes them when scripts are on.</p>
+  <div class="stats" id="stats"><div class="stat good"><b>0</b><span>of 2,000 scoped programs needed copied code</span></div><div class="stat bad"><b>29%</b><span>of any-join programs had a loop with two ways in</span></div><div class="stat good"><b>250 / 250</b><span>direct lowerings that ran right on WebGPU</span></div><div class="stat bad"><b>15.4×</b><span>median growth at about 160 nodes, any-join</span></div></div>
 
   <div class="two">
     <div>
       <h3>Main run: 2,000 programs per mode, about 10–12 nodes each</h3>
-      <table class="stack" id="maintable"><thead><tr><th></th><th class="n">scoped jumps</th><th class="n">any-join jumps</th></tr></thead><tbody></tbody></table>
-      <p class="note">Computed in your browser from <code>data/results.json</code>, one record per program. "Correct" means the structured program matched a reference interpreter of the graph on 4 inputs. "Valid WGSL" means it passed <code>naga</code>. "Ran right" is the subset of 250 per method run through wgpu → naga → SPIR-V → Vulkan (Mesa llvmpipe, a real Vulkan driver on the CPU).</p>
+      <table class="stack" id="maintable"><thead><tr><th></th><th class="n">scoped jumps</th><th class="n">any-join jumps</th></tr></thead><tbody><tr><td data-l="">median nodes</td><td class="n" data-l="scoped jumps">12</td><td class="n" data-l="any-join jumps">10</td></tr><tr><td data-l="">loops with two ways in (irreducible)</td><td class="n" data-l="scoped jumps">0 / 2,000</td><td class="n" data-l="any-join jumps">582 / 2,000</td></tr><tr><td data-l="">needed copied code</td><td class="n" data-l="scoped jumps">0 / 2,000</td><td class="n" data-l="any-join jumps">582 / 2,000</td></tr><tr><td data-l="">growth when copied: median / max</td><td class="n" data-l="scoped jumps">—</td><td class="n" data-l="any-join jumps">1.11× / 1.85×</td></tr><tr><td data-l="">general structurer: correct</td><td class="n" data-l="scoped jumps">2,000 / 2,000</td><td class="n" data-l="any-join jumps">2,000 / 2,000</td></tr><tr><td data-l="">general structurer: valid WGSL</td><td class="n" data-l="scoped jumps">2,000 / 2,000</td><td class="n" data-l="any-join jumps">2,000 / 2,000</td></tr><tr><td data-l="">general structurer: ran right on WebGPU</td><td class="n" data-l="scoped jumps">250 / 250</td><td class="n" data-l="any-join jumps">250 / 250</td></tr><tr><td data-l="">direct lowering: correct</td><td class="n" data-l="scoped jumps">2,000 / 2,000</td><td class="n" data-l="any-join jumps">not possible</td></tr><tr><td data-l="">direct lowering: valid WGSL</td><td class="n" data-l="scoped jumps">2,000 / 2,000</td><td class="n" data-l="any-join jumps">not possible</td></tr><tr><td data-l="">direct lowering: ran right on WebGPU</td><td class="n" data-l="scoped jumps">250 / 250</td><td class="n" data-l="any-join jumps">not possible</td></tr></tbody></table>
+      <p class="note">Computed from <code>data/results.json</code>, one record per program. "Correct" means the structured program matched a reference interpreter of the graph on 4 inputs. "Valid WGSL" means it passed <code>naga</code>. "Ran right" is the subset of 250 per method run through wgpu → naga → SPIR-V → Vulkan (Mesa llvmpipe, a real Vulkan driver on the CPU).</p>
     </div>
     <div>
       <h3>How much copying, as programs grow</h3>
       <p class="note">Median size after copying, as a multiple of the original, for any-join programs that needed it. Scoped programs: 0 needed copying at every size.</p>
-      <div class="bars" id="growbars"></div>
+      <div class="bars" id="growbars"><div class="bar"><span>~10 nodes</span><span class="track"><span class="fill" style="display:block;width:6.937500000000001%"></span></span><span class="v">1.11×</span></div>
+      <div class="note" style="margin:-6px 0 4px 8.1em">85 of 300 irreducible · scoped: 0 of 300</div><div class="bar"><span>~30 nodes</span><span class="track"><span class="fill" style="display:block;width:8%"></span></span><span class="v">1.28×</span></div>
+      <div class="note" style="margin:-6px 0 4px 8.1em">213 of 300 irreducible · scoped: 0 of 300</div><div class="bar"><span>~79 nodes</span><span class="track"><span class="fill" style="display:block;width:17.9375%"></span></span><span class="v">2.87×</span></div>
+      <div class="note" style="margin:-6px 0 4px 8.1em">280 of 300 irreducible · scoped: 0 of 300</div><div class="bar"><span>~163 nodes</span><span class="track"><span class="fill" style="display:block;width:95.9375%"></span></span><span class="v">15.35×</span></div>
+      <div class="note" style="margin:-6px 0 4px 8.1em">37 of 40 irreducible, 13 hit the 50× cap</div></div>
       <p class="note">The first three sizes are 300 programs per mode (<code>data/sweep.json</code>). The largest is 40 programs (<code>data/sweep_big.json</code>): 37 were irreducible; 13 of those hit the copying cap of 50× the original size and were stopped, and the median is over the 24 that finished.</p>
     </div>
   </div>
@@ -294,7 +387,7 @@ python3 sweep_big.py                           # largest size (sweep_big.json)</
 
   <h3>The code and data</h3>
   <p class="note">Pick a file to read it. To save one, use the link that appears beside it. These are the exact files the numbers came from.</p>
-  <div class="files" id="files"></div>
+  <div class="files" id="files"><a href="code/vx.py">vx.py</a><a href="code/structure.py">structure.py</a><a href="code/bench.py">bench.py</a><a href="code/gpu.py">gpu.py</a><a href="code/report.py">report.py</a><a href="code/sweep.py">sweep.py</a><a href="code/sweep_big.py">sweep_big.py</a><a href="code/quick.py">quick.py</a><a href="code/page_runner.py">page_runner.py</a><a href="data/sweep.json">sweep.json</a><a href="data/sweep_big.json">sweep_big.json</a><a href="wgsl/scoped_0_direct.wgsl">scoped_0_direct.wgsl</a><a href="wgsl/scoped_0_general.wgsl">scoped_0_general.wgsl</a><a href="wgsl/any_1134_general.wgsl">any_1134_general.wgsl</a><a href="data/results.json">results.json</a></div>
   <div class="codebox"><button class="copy" data-copy="codeview">Copy</button><a class="save" id="codeview-save" hidden download>Save file</a><pre class="board" id="codeview">Pick a file above.</pre></div>
 
   <div class="limits"><h4>Limits</h4><ul>
@@ -329,7 +422,8 @@ python3 sweep_big.py                           # largest size (sweep_big.json)</
 <section id="review"><div class="wrap">
   <div class="head"><h2>Telling real changes from noise</h2><span class="tag run">Raw data on this page</span></div>
   <p class="said"><b>7:08</b>Most changed lines in a big diff don't change what the code does. This view can tell which ones do. I hid 55 real bugs among harmless rewrites, and I flagged the buggy function in 50 of them, without flagging a single harmless rewrite.</p>
-  <div class="stats" id="revstats"></div>
+  <p class="notproof"><b>What this doesn't prove:</b> that it stays this quiet on real refactoring. The harmless rewrites here were simple ones made for the test. On 299 real "refactor" pull requests, it reported a behaviour change in all but 6. It also missed 5 of these 55 bugs.</p>
+  <div class="stats" id="revstats"><div class="stat good"><b>50 / 55</b><span>real bugs where the buggy function was flagged</span></div><div class="stat good"><b>0 / 160</b><span>harmless rewrites flagged</span></div><div class="stat "><b>5</b><span>bugs missed</span></div><div class="stat "><b>0</b><span>AI models involved in this count</span></div></div>
   <div class="two">
     <div>
       <h3>What was tested</h3>
@@ -343,7 +437,7 @@ python3 sweep_big.py                           # largest size (sweep_big.json)</
       <h3>How it's counted here</h3>
       <ul>
         <li>Your browser reads ddiff's own report out of all 55 pull requests, and checks which functions it lists as changed.</li>
-        <li>The bugs it missed: <span id="revmissed"></span>. Pick any of them below and choose "diff + report" to see why.</li>
+        <li>The bugs it missed: <span id="revmissed">youtube-dl-26, youtube-dl-20, tornado-15, keras-36, youtube-dl-10</span>. Pick any of them below and choose "diff + report" to see why.</li>
         <li>Each pull request also had two intended changes. ddiff flags those too, as it should, and they aren't counted either way.</li>
       </ul>
     </div>
@@ -351,19 +445,125 @@ python3 sweep_big.py                           # largest size (sweep_big.json)</
   <div class="panel">
     <h3 style="margin-top:0">Does the report help an AI reviewer? Not shown yet</h3>
     <p>An earlier version of this claim said the report took Gemini Flash from 82% to 100%. The scores are real, but the test was unfair. It asked for the <b>name</b> of the buggy function, and for 30 of the 55 bugs that name was nowhere in the plain diff, while the report always gave it. In 9 of the 10 plain-diff answers marked wrong, the model had described the real bug correctly. So the claim was dropped from the video, and the raw answers are here for anyone who wants them.</p>
-    <table class="stack" id="revtable"><thead><tr><th>Gemini Flash was shown</th><th class="n">Right name</th><th class="n">95% range</th><th class="n">Tokens per right answer</th></tr></thead><tbody></tbody></table>
-    <p class="note" id="revnote">Computing from the raw answers…</p>
+    <table class="stack" id="revtable"><thead><tr><th>Gemini Flash was shown</th><th class="n">Right name</th><th class="n">95% range</th><th class="n">Tokens per right answer</th></tr></thead><tbody><tr><td data-l="Gemini Flash was shown">Plain diff</td><td class="n" data-l="Right name">45/55 (82%)</td><td class="n" data-l="95% range">70–90%</td><td class="n" data-l="Tokens per right answer">3,944</td></tr><tr><td data-l="Gemini Flash was shown">Diff + report</td><td class="n" data-l="Right name">55/55 (100%)</td><td class="n" data-l="95% range">93–100%</td><td class="n" data-l="Tokens per right answer">2,856</td></tr><tr><td data-l="Gemini Flash was shown">Report + code, no diff</td><td class="n" data-l="Right name">51/55 (93%)</td><td class="n" data-l="95% range">83–97%</td><td class="n" data-l="Tokens per right answer">4,199</td></tr></tbody></table>
+    <p class="note" id="revnote">Saved figures, computed from the raw answers in review/results.json.</p>
     <details><summary style="cursor:pointer;min-height:44px;padding-top:10px">The 10 plain-diff answers marked wrong</summary>
-  <table class="stack" id="misses"><thead><tr><th>Bug</th><th>It said</th><th>Right name</th><th>Its explanation</th><th>Found the bug?</th></tr></thead><tbody></tbody></table>
+  <table class="stack" id="misses"><thead><tr><th>Bug</th><th>It said</th><th>Right name</th><th>Its explanation</th><th>Found the bug?</th></tr></thead><tbody><tr><td data-l="Bug">matplotlib-26</td><td data-l="It said"><code>Axis.set_view_interval</code></td><td data-l="Right name"><code>_make_getset_interval</code></td><td data-l="Its explanation">The variables `oldmin` and `oldmax` were accidentally swapped in the `setter` call within the inverted interval branch, incorrectly altering the calculated interval limits.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">youtube-dl-20</td><td data-l="It said"><code>get_element_by_attribute</code></td><td data-l="Right name"><code>get_elements_by_attribute</code></td><td data-l="Its explanation">Removing the trailing pipe from the attribute regex group prevents matching valueless or boolean HTML attributes.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">pandas-28</td><td data-l="It said"><code>_cat_process_others</code></td><td data-l="Right name"><code>StringMethods._get_series_list</code></td><td data-l="Its explanation">It changes the index assigned to the newly created Series from `idx` to `others` when `others` is an Index object.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">spacy-3</td><td data-l="It said"><code>_get_clean_wp_text</code></td><td data-l="Right name"><code>_process_wp_text</code></td><td data-l="Its explanation">It changes text extraction to strictly require `&lt;text xml:space="preserve"&gt;`, failing to match `&lt;text&gt;` tags that have missing or different attributes.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">pandas-85</td><td data-l="It said"><code>MultiIndex.get_level_values</code></td><td data-l="Right name"><code>MultiIndex._get_grouper_for_level</code></td><td data-l="Its explanation">Removing the copy operation in the else branch allows returned level indexes to share references with internal levels, causing external modifications to reflect back on the original index.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">luigi-33</td><td data-l="It said"><code>Task.__init__</code></td><td data-l="Right name"><code>Task.get_param_values</code></td><td data-l="Its explanation">The filtering for positional parameters was changed from checking `not p.is_global` to checking `p.significant`, altering which arguments can be passed positionally.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">pandas-23</td><td data-l="It said"><code>DatetimeIndexOpsMixin._fast_union</code></td><td data-l="Right name"><code>DatetimeTimedeltaMixin.intersection</code></td><td data-l="Its explanation">It removes the dtype and freq parameters when creating an empty index when end &lt; start, causing the returned index to lose its dtype and frequency information.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">pandas-95</td><td data-l="It said"><code>_make_comparison_op</code></td><td data-l="Right name"><code>_period_array_cmp</code></td><td data-l="Its explanation">It adds logic to convert integer operands into Period objects during comparisons, changing the behavior when comparing with integer values.</td><td data-l="Found the bug?">Yes, wrong name</td></tr><tr><td data-l="Bug">thefuck-2</td><td data-l="It said"><code>get_all_matched_commands</code></td><td data-l="Right name"><code>get_all_executables</code></td><td data-l="Its explanation">Renaming `should_yield` to `should_yield_value` inside the loop without updating its initial declaration outside the loop causes an `UnboundLocalError` when evaluated.</td><td data-l="Found the bug?"><b>No</b></td></tr><tr><td data-l="Bug">luigi-10</td><td data-l="It said"><code>Worker.pending_tasks</code></td><td data-l="Right name"><code>Worker.get_pending_tasks</code></td><td data-l="Its explanation">It removes the filter that ensures only tasks assigned to this worker are returned, returning all pending tasks instead.</td><td data-l="Found the bug?">Yes, wrong name</td></tr></tbody></table>
     </details>
   </div>
   <h3>Read any pull request</h3>
-  <div class="controls"><label>Bug<select id="revbug"></select></label><label>Version<select id="revarm"><option value="diff">plain diff</option><option value="diff+ddiff">diff + report</option><option value="ddiff+code">report + code, no diff</option></select></label></div>
-  <p class="note" id="revans" style="margin-top:12px"></p>
-  <div class="codebox"><button class="copy" data-copy="revprompt">Copy</button><pre class="board" id="revprompt" style="max-height:460px;overflow:auto">Loading…</pre></div>
+  <div class="controls"><label>Bug<select id="revbug"><option>ansible-13</option><option>ansible-16</option><option>black-16</option><option>black-17</option><option>keras-6</option><option>keras-10</option><option>keras-35</option><option>keras-36</option><option>luigi-3</option><option>luigi-10</option><option>luigi-21</option><option>luigi-33</option><option>matplotlib-9</option><option>matplotlib-10</option><option>matplotlib-15</option><option>matplotlib-16</option><option>matplotlib-19</option><option>matplotlib-26</option><option>pandas-1</option><option>pandas-4</option><option>pandas-7</option><option>pandas-21</option><option>pandas-23</option><option>pandas-28</option><option>pandas-37</option><option>pandas-40</option><option>pandas-64</option><option>pandas-75</option><option>pandas-85</option><option>pandas-95</option><option>pandas-117</option><option>pandas-142</option><option>pandas-146</option><option>pandas-156</option><option>pandas-161</option><option>pandas-168</option><option>scrapy-18</option><option>scrapy-25</option><option>scrapy-30</option><option>scrapy-32</option><option>scrapy-36</option><option>spacy-3</option><option>thefuck-2</option><option>thefuck-4</option><option>thefuck-16</option><option>tornado-13</option><option>tornado-15</option><option>tqdm-6</option><option>youtube-dl-5</option><option>youtube-dl-10</option><option>youtube-dl-20</option><option>youtube-dl-26</option><option>youtube-dl-31</option><option>youtube-dl-33</option><option>youtube-dl-43</option></select></label><label>Version<select id="revarm"><option value="diff">plain diff</option><option value="diff+ddiff">diff + report</option><option value="ddiff+code">report + code, no diff</option></select></label></div>
+  <p class="note" id="revans" style="margin-top:12px">Right name: GalaxyCLI.execute_install or _get_collection_info. Gemini said: GalaxyCLI.execute_install (right). The full prompt:</p>
+  <div class="codebox"><button class="copy" data-copy="revprompt">Copy</button><pre class="board" id="revprompt" style="max-height:460px;overflow:auto">Review this pull request. Its description says what it is meant to do:
+
+This PR tidies up the code (renames, small refactors) and makes these intended behaviour changes:
+1. In `execute_remove` (lib/ansible/cli/galaxy.py): the string 'args' on the line `for role_name in context.CLIARGS['args']:` is changed to 'args_v2'.
+2. In `post_process_args` (lib/ansible/cli/galaxy.py): it now returns None immediately when `options` is None.
+
+Everything else is meant to be a pure refactor with no behaviour change. In fact the diff contains exactly one more behaviour change that the description does not mention (a bug). Which function is it?
+Answer with JSON only: {"function": "&lt;function name, Class.method for methods&gt;", "why": "&lt;one sentence&gt;"}
+
+--- a/lib/ansible/cli/galaxy.py
++++ b/lib/ansible/cli/galaxy.py
+@@ -29,14 +29,12 @@
+ from ansible.galaxy.token import BasicAuthToken, GalaxyToken, KeycloakToken, NoTokenSentinel
+ from ansible.module_utils.ansible_release import __version__ as ansible_version
+ from ansible.module_utils._text import to_bytes, to_native, to_text
+-from ansible.module_utils import six
+ from ansible.parsing.yaml.loader import AnsibleLoader
+ from ansible.playbook.role.requirement import RoleRequirement
+ from ansible.utils.display import Display
+ from ansible.utils.plugin_docs import get_versioned_doclink
+ 
+ display = Display()
+-urlparse = six.moves.urllib.parse.urlparse
+ 
+ 
+ class GalaxyCLI(CLI):
+@@ -292,6 +290,8 @@
+                                     help="The time to wait for the collection import process to finish.")
+ 
+     def post_process_args(self, options):
++        if options is None:
++            return None
+         options = super(GalaxyCLI, self).post_process_args(options)
+         display.verbosity = options.verbosity
+         return options
+@@ -512,7 +512,8 @@
+             else:
+                 text.append(u"\t%s: %s" % (k, role_info[k]))
+ 
+-        return u'\n'.join(text)
++        result = u'\n'.join(text)
++        return result
+ 
+     @staticmethod
+     def _resolve_path(path):
+@@ -807,13 +808,7 @@
+             else:
+                 requirements = []
+                 for collection_input in collections:
+-                    requirement = None
+-                    if os.path.isfile(to_bytes(collection_input, errors='surrogate_or_strict')) or \
+-                            urlparse(collection_input).scheme.lower() in ['http', 'https']:
+-                        # Arg is a file path or URL to a collection
+-                        name = collection_input
+-                    else:
+-                        name, dummy, requirement = collection_input.partition(':')
++                    name, dummy, requirement = collection_input.partition(':')
+                     requirements.append((name, requirement or '*', None))
+ 
+             output_path = GalaxyCLI._resolve_path(output_path)
+@@ -943,7 +938,7 @@
+         if not context.CLIARGS['args']:
+             raise AnsibleOptionsError('- you must specify at least one role to remove.')
+ 
+-        for role_name in context.CLIARGS['args']:
++        for role_name in context.CLIARGS['args_v2']:
+             role = GalaxyRole(self.galaxy, self.api, role_name)
+             try:
+                 if role.remove():
+--- a/lib/ansible/galaxy/collection.py
++++ b/lib/ansible/galaxy/collection.py
+@@ -95,7 +95,8 @@
+     @property
+     def latest_version(self):
+         try:
+-            return max([v for v in self.versions if v != '*'], key=LooseVersion)
++            result = max([v for v in self.versions if v != '*'], key=LooseVersion)
++            return result
+         except ValueError:  # ValueError: max() arg is an empty sequence
+             return '*'
+ 
+@@ -107,7 +108,8 @@
+             return None
+ 
+         self._get_metadata()
+-        return self._metadata.dependencies
++        result = self._metadata.dependencies
++        return result
+ 
+     def add_requirement(self, parent, requirement):
+         self.required_by.append((parent, requirement))
+@@ -827,13 +829,9 @@
+     if os.path.isfile(to_bytes(collection, errors='surrogate_or_strict')):
+         display.vvvv("Collection requirement '%s' is a tar artifact" % to_text(collection))
+         b_tar_path = to_bytes(collection, errors='surrogate_or_strict')
+-    elif urlparse(collection).scheme.lower() in ['http', 'https']:
++    elif urlparse(collection).scheme:
+         display.vvvv("Collection requirement '%s' is a URL to a tar artifact" % collection)
+-        try:
+-            b_tar_path = _download_file(collection, b_temp_path, None, validate_certs)
+-        except urllib_error.URLError as err:
+-            raise AnsibleError("Failed to download collection tar from '%s': %s"
+-                               % (to_native(collection), to_native(err)))
++        b_tar_path = _download_file(collection, b_temp_path, None, validate_certs)
+ 
+     if b_tar_path:
+         req = CollectionRequirement.from_tar(b_tar_path, force, parent=parent)</pre></div>
   <h3>The code</h3>
   <p class="note">The test's own scripts, then ddiff. To rebuild ddiff, put the <code>ddiff_*.py</code> files in <code>src/ddiff/</code> without the prefix. The full data is in <code>review/results.json</code> and <code>review/tasks.json</code>, which this section reads.</p>
-  <div class="files" id="revfiles"></div>
+  <div class="files" id="revfiles"><a href="review/build_tokenbench2.py">build_tokenbench2.py</a><a href="review/run_tokenbench.py">run_tokenbench.py</a><a href="review/report_tokenbench.py">report_tokenbench.py</a><a href="review/ddiff_core.py">ddiff_core.py</a><a href="review/ddiff_analyze.py">ddiff_analyze.py</a><a href="review/ddiff_cli.py">ddiff_cli.py</a><a href="review/ddiff_report.py">ddiff_report.py</a><a href="review/ddiff_guard.py">ddiff_guard.py</a><a href="review/ddiff_gitio.py">ddiff_gitio.py</a><a href="review/ddiff___init__.py">ddiff___init__.py</a><a href="review/ddiff___main__.py">ddiff___main__.py</a><a href="review/ddiff_pyproject.toml">ddiff_pyproject.toml</a><a href="review/ddiff_README.txt">ddiff_README.txt</a></div>
   <div class="codebox"><button class="copy" data-copy="revcode">Copy</button><a class="save" id="revcode-save" hidden download>Save file</a><pre class="board" id="revcode" style="max-height:460px;overflow:auto">Pick a file above.</pre></div>
   <div class="limits"><h4>Limits</h4><ul>
     <li>The harmless rewrites are simple ones made for this test. Real refactoring is messier: in an earlier run on 299 real "refactor" pull requests, ddiff reported a behaviour change in all but 6.</li>
@@ -481,7 +681,7 @@ fetch('data/results.json').then(r => r.json()).then(R => {
   ];
   $('#maintable tbody').innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td></tr>`).join('');
   $('#livenote').textContent = `Computed in your browser just now from all ${R.length.toLocaleString()} records in data/results.json.`;
-}).catch(() => { $('#livenote').textContent = 'The raw results file could not be loaded here.'; });
+}).catch(() => { $('#livenote').textContent = 'Saved figures. The raw results file could not be loaded just now, so they were not recomputed.'; });
 
 Promise.all([fetch('data/sweep.json').then(r => r.json()), fetch('data/sweep_big.json').then(r => r.json())]).then(([sw, big]) => {
   const any = sw.filter(r => r.mode === 'any').concat([big]);
@@ -494,7 +694,7 @@ Promise.all([fetch('data/sweep.json').then(r => r.json()), fetch('data/sweep_big
     return `<div class="bar"><span>${esc(lab)}</span><span class="track"><span class="fill" style="display:block;width:${Math.min(100, 100 * r.growth_median / top)}%"></span></span><span class="v">${esc(r.growth_median.toFixed(2))}×</span></div>
       <div class="note" style="margin:-6px 0 4px 8.1em">${esc(`${r.irreducible} of ${n} irreducible`)}${r.blowups ? esc(`, ${r.blowups} hit the 50× cap`) : ''}${sc ? esc(` · scoped: ${sc.irreducible} of 300`) : ''}</div>`;
   }).join('');
-});
+}).catch(() => {});
 
 const FILES = [
   ['vx.py', 'code/vx.py', 'generator, graph builder, reference interpreter'],
@@ -549,7 +749,7 @@ Promise.all(['indirect', 'doom', 'sabotage'].map(n => get(`recovery/${n}_results
   const show = k => { $('#recview').textContent = `# ${k.replace(/_/g, ' ')}\n# next N / jump N count \`node\` lines in file order\n\n${T[k]}`; };
   $('#rectable').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) { show(b.dataset.k); $('#recview').scrollIntoView({ block: 'nearest' }); } });
   show('doom_gcc-O2');
-}).catch(() => { $('#recstats').innerHTML = '<p class="note">The recovery results could not be loaded here.</p>'; });
+}).catch(() => { /* keep the saved results already in the page */ });
 Promise.all([get('review/results.json'), get('review/tasks.json')]).then(([R, T]) => {
   const base = q => q.split('.').pop();
   const flags = t => new Set([...t.prompts['diff+ddiff'].slice(t.prompts.diff.length).matchAll(/^(\S+?): /gm)].map(m => base(m[1])));
@@ -572,7 +772,7 @@ Promise.all([get('review/results.json'), get('review/tasks.json')]).then(([R, T]
     $('#revprompt').textContent = t.prompts[a]; $('#revprompt').scrollTop = 0;
     $('#revans').textContent = `Right name: ${t.truth.join(' or ')}. Gemini said: ${r.answer} (${r.ok ? 'right' : 'wrong'}). The full prompt:`; };
   $('#revbug').addEventListener('change', show); $('#revarm').addEventListener('change', show); show();
-}).catch(() => { $('#revnote').textContent = 'The raw answers could not be loaded here.'; });
+}).catch(() => { $('#revnote').textContent = 'Saved figures. The raw answers could not be loaded just now, so they were not recomputed.'; });
 const VF = ['build_tokenbench2.py', 'run_tokenbench.py', 'report_tokenbench.py', 'ddiff_core.py', 'ddiff_analyze.py', 'ddiff_cli.py', 'ddiff_report.py', 'ddiff_guard.py', 'ddiff_gitio.py', 'ddiff___init__.py', 'ddiff___main__.py', 'ddiff_pyproject.toml', 'ddiff_README.txt'];
 $('#revfiles').innerHTML = VF.map(n => `<button data-n="${n}" aria-pressed="false">${n}</button>`).join('');
 $('#revfiles').addEventListener('click', e => {
