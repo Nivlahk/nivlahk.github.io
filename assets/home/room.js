@@ -263,35 +263,23 @@ function glRoom(lite=false){
     uni(q,S,cv.width,cv.height,0,q.y-q.OS);draw();}
   // phones: one stretch of the page, drawn at whatever size the canvas is
   const plain=(q,y)=>{uni(q,S,cv.width,cv.height,0,y);const u=S.u;gl.uniform1f(u('uEven'),1);gl.uniform1f(u('uEnd'),q.end);draw();};
-  return {name:'webgl',plain,smoke:!!sim,most:3.2e6,fitAir,step,render,busy:()=>false,lost:new Promise(r=>cv.addEventListener('webglcontextlost',e=>{e.preventDefault();r();}))};
+  return {name:'webgl',plain,free(){cv.width=cv.height=1;gl.getExtension('WEBGL_lose_context')?.loseContext();},smoke:!!sim,most:3.2e6,fitAir,step,render,busy:()=>false,lost:new Promise(r=>cv.addEventListener('webglcontextlost',e=>{e.preventDefault();r();}))};
 }
 
-// ---- phones: no candle, fire or smoke. The desk and its papers are drawn once into still pictures that scroll like any
-// other image; only the window at the top stays alive, and only while it is on screen.
+// ---- phones: just the desk and its papers, drawn once into still pictures that scroll like any other image. Nothing is
+// left running afterwards; the graphics context is handed back until the layout changes (turning the phone, say).
 function phoneRoom(){
-  document.documentElement.classList.add('phone','baking');const eng=glRoom(true);if(!eng)return fallback('no graphics');
-  const room=$('room'),tiles=[],TILE=900,bolt=new Float32Array(288);let W=0,k=1,live=Math.min(devicePixelRatio||1,1.5),geo=null,key='',job=0,sky=0,T=0,flash=0,ba=0,be=0,nb=0,hit=[0,0],pulses=[],next=2,still=reduce,last=0,slow=0,count=0;
+  const doc=document.documentElement,room=$('room'),tiles=[],TILE=900;let W=0,k=1,H=0,pap=[],key='',job=0,timer=0;
+  doc.classList.add('phone','baking');doc.dataset.engine='phone';
   const rect=e=>{const r=e.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];};
-  const state=k=>({k,sky,T,desk:geo.desk,flash,lit:0,amb:.2,win:geo.win,can:[-900,-900,1],ptr:[W*.5,0,1],pap:geo.pap,bolt,nb,ba,be,hit,sh:[-9999,-9999,0],end:geo.end});
-  function paint(){cv.width=Math.round(W*live);cv.height=Math.round(geo.end*live);eng.plain(state(cv.width/W),0);}
-  function lay(){W=document.documentElement.clientWidth;const sc=rect($('scene')),win=rect($('win')),pap=[...document.querySelectorAll('[data-paper]')].map(rect),H=Math.ceil(rect(document.body)[3]),now=JSON.stringify([W,H,win,pap].flat(2).map(Math.round));
-    if(now===key)return;key=now;geo={win,desk:win[1]+win[3]+34,pap,end:Math.round(pap[0][1]>win[1]+win[3]?pap[0][1]-24:Math.max(sc[1]+sc[3],pap[0][1]+pap[0][3])+44),H};cv.style.width=W+'px';cv.style.height=geo.end+'px';bake(++job);}
-  function bake(id){k=Math.min(devicePixelRatio||1,2);const n=Math.ceil(geo.H/TILE),had=[flash,ba,be];
-    while(tiles.length>n)tiles.pop().remove();while(tiles.length<n){const t=document.createElement('canvas');t.className='tile';room.prepend(t);tiles.push(t);}
-    let i=0;const one=()=>{if(id!==job)return;const h=Math.min(TILE,geo.H-i*TILE),t=tiles[i];cv.width=t.width=Math.round(W*k);cv.height=t.height=Math.round(h*k);t.style.cssText=`top:${i*TILE}px;width:${W}px;height:${h}px`;
-      const q=state(cv.width/W);q.flash=q.ba=q.be=0;eng.plain(q,i*TILE);t.getContext('2d').drawImage(cv,0,0);paint();if(++i<n)requestAnimationFrame(one);else document.documentElement.classList.remove('baking');};one();}
-  function strike(x){const s=boltFor(geo.win,x);nb=s.nb;bolt.set(s.bolt);hit=s.hit;pulses=[[T,1],[T+.42,.7]];next=T+5+Math.random()*9;wake();}
-  let awake=false;const wake=()=>{if(!awake){awake=true;last=0;requestAnimationFrame(frame);}};
-  function frame(t){const seen=geo&&scrollY<geo.end&&!document.hidden;if(!seen||still&&!pulses.length){awake=false;return;}requestAnimationFrame(frame);if(last&&t-last<30)return; // thirty pictures a second is plenty for rain
-    const dt=last?Math.min(.1,(t-last)/1000):.033;last=t;T+=dt;if(!still)sky+=dt;if(!still&&T>next)strike();
-    const f=glowOf(pulses,T);[flash,ba,be]=f;if(pulses.length&&T-pulses.at(-1)[0]>3)pulses=[];if(document.documentElement.classList.contains('baking'))return;paint();
-    slow+=dt;if(++count===40){if(slow/40>.045&&live>.8)live=Math.max(.8,live*.8);slow=count=0;}}
-  $('say').textContent='Tap the window for lightning.';$('win').onclick=e=>strike(e.detail?Math.max(geo.win[0]+30,Math.min(geo.win[0]+geo.win[2]-30,e.pageX)):undefined);
-  const label=()=>{$('still').textContent=still?'Let it storm':'Still the storm';$('still').setAttribute('aria-pressed',still);};label();$('still').onclick=()=>{still=!still;label();next=T+1.5;wake();};
+  function lay(){W=doc.clientWidth;H=Math.ceil(rect(document.body)[3]);pap=[...document.querySelectorAll('[data-paper]')].map(rect);const now=JSON.stringify([W,H,pap].flat(2).map(Math.round));if(now===key)return;key=now;clearTimeout(timer);const id=++job;timer=setTimeout(()=>bake(id),120);}
+  function bake(id){cv=fresh();const eng=glRoom(true);if(!eng)return fallback('no graphics');k=Math.min(devicePixelRatio||1,2);const n=Math.ceil(H/TILE);
+    const q={sky:0,T:0,desk:-60,flash:0,lit:0,amb:.2,win:[-9999,-9999,1,1],can:[-900,-900,1],ptr:[W*.5,0,1],pap,bolt:new Float32Array(288),nb:0,ba:0,be:0,hit:[0,0],sh:[-9999,-9999,0],end:0};
+    while(tiles.length>n)tiles.pop().remove();while(tiles.length<n){const t=document.createElement('canvas');t.className='tile';room.append(t);tiles.push(t);}
+    let i=0;const one=()=>{if(id!==job)return eng.free();const h=Math.min(TILE,H-i*TILE),t=tiles[i];cv.width=t.width=Math.round(W*k);cv.height=t.height=Math.round(h*k);t.style.cssText=`top:${i*TILE}px;width:${W}px;height:${h}px`;
+      q.k=cv.width/W;eng.plain(q,i*TILE);t.getContext('2d').drawImage(cv,0,0);if(++i<n)requestAnimationFrame(one);else{doc.classList.remove('baking');eng.free();}};one();}
   window.room={gust(){},photo(r){const o=document.createElement('canvas');o.width=Math.round(r.width*k);o.height=Math.round(r.height*k);const c=o.getContext('2d'),top=r.top+scrollY;tiles.forEach((t,i)=>c.drawImage(t,-(r.left+scrollX)*k,(i*TILE-top)*k));return o;}};
-  addEventListener('scroll',wake,{passive:true});document.addEventListener('visibilitychange',wake);new ResizeObserver(lay).observe(document.body);document.fonts?.ready.then(lay);
-  eng.lost.then(()=>{job++;geo=null;document.documentElement.classList.remove('phone','baking');tiles.forEach(t=>t.remove());fallback('graphics lost');});
-  document.documentElement.dataset.engine='phone';lay();wake();
+  const begin=()=>{if(begin.done)return;begin.done=true;new ResizeObserver(lay).observe(document.body);lay();};document.fonts?.ready.then(begin);setTimeout(begin,1500);
 }
 // a bolt for a window: up to 72 short pieces
 function boltFor(w,x){const s=[],bolt=new Float32Array(288);const x0=x??w[0]+w[2]*(.15+.7*Math.random()),y0=w[1]+8,y1=w[1]+w[3]*(.70+.12*Math.random());
@@ -302,7 +290,7 @@ function boltFor(w,x){const s=[],bolt=new Float32Array(288);const x0=x??w[0]+w[2
     s.slice(0,72).forEach((q,i)=>bolt.set(q,i*4));return {bolt,nb:Math.min(72,s.length),hit:[x0,y0]};}
 function glowOf(pulses,T){let flash=0,ba=0,be=0;for(const [t,a] of pulses){const e=T-t;if(e<0)continue;const rise=Math.min(1,e/.035);flash+=a*rise*Math.exp(-e*5.2);ba=Math.max(ba,a*rise*Math.exp(-e*6.5));be=Math.max(be,a*rise*Math.exp(-e*2.2)*(1-Math.exp(-e*9)));}return [flash<.002?0:flash,ba,be];}
 async function boot(){
-  if(matchMedia('(hover:none) and (pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)return phoneRoom();
+  if(document.documentElement.classList.contains('phone'))return phoneRoom();
   let eng=null;try{eng=await window.gpuRoom?.();}catch(e){console.warn('WebGPU:',e);cv=fresh();}
   if(!eng)eng=glRoom();if(!eng)return fallback('no graphics');
   const stir=[0,0,0,0],hand=[0,0,0,0],wick=tendWick();let mx=0,my=0;

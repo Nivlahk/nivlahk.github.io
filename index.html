@@ -323,6 +323,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(max-width:820px){main,footer{width:calc(100% - 46px)}.sheet{padding:26px 22px}.sheet::before{inset:8px}}
 </style>
+<script>if(matchMedia('(hover:none) and (pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)document.documentElement.classList.add('phone')</script>
 </head>
 <body>
 <div id="room" aria-hidden="true"><canvas id="gl"></canvas></div>
@@ -345,7 +346,7 @@ dt{font-style:italic;color:var(--soft)}dd{margin:0}
 .hint button{background:none;border:0;border-bottom:1px solid;padding:10px 0 2px;margin-left:10px;text-shadow:inherit}
 html.flat #scene{display:none}html.flat .hero{grid-template-columns:minmax(0,780px);justify-content:center}
 @media(max-width:820px){.title nav{gap:4px 15px}.hero{grid-template-columns:minmax(0,1fr);padding-top:20px;gap:34px}#scene{order:-1;height:500px}#win{height:290px;min-height:0}#candle{left:calc(74% - 42px);bottom:80px;height:190px}.lede{font-size:18px}.hint button{display:block;margin:0 auto}.title{padding:28px 24px}}
-#room canvas{position:absolute;left:0;top:0;display:block}#room #gl{z-index:1}.phone #candle,.phone #air{display:none}.phone #scene{height:auto;padding-bottom:104px}.phone .hint{bottom:14px}.phone #win{height:min(74vw,340px);min-height:0}.baking .sheet{background:var(--paper)}
+#room canvas{position:absolute;left:0;top:0;display:block}.phone #gl,.phone #air,.phone #scene{display:none}.phone .hero{display:block;min-height:0;padding:34px 0 0}.baking .sheet{background:var(--paper)}
 </style>
 <section class="hero">
   <div class="sheet title" data-paper>
@@ -390,7 +391,7 @@ html.flat #scene{display:none}html.flat .hero{grid-template-columns:minmax(0,780
 .in{position:absolute!important;top:0;margin:0!important;perspective:none!important;background:none!important;box-shadow:none!important}
 @media(max-width:820px){.toc{columns:1}.book{margin-top:64px;padding-block:22px}#contents>h2{margin-bottom:12px;font-size:34px}
 .toc p,.toc div>a{display:none}.toc li{grid-template-columns:50px 1fr;padding:6px 0;border-bottom:1px dotted var(--soft)}.toc li:last-child{border:0}.toc strong{font-size:19px}.toc strong a{display:block;text-decoration:none}.toc b{font-size:20px}
-.pg{align-content:center}.lesson{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:8px}.lesson .no{font-size:20px;padding-bottom:5px}.lesson .plate{width:min(100%,262px);margin:auto}.lesson h2{font-size:27px;margin-bottom:8px}.lesson p{font-size:17px;line-height:1.4;margin-bottom:.5em}.vocab{margin:8px 0;padding:5px 0;font-size:18px;gap:0 18px}.go{padding:9px 16px;font-size:18px}.gos{padding-right:34px}}
+.pg{align-content:center}.lesson{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:8px}.lesson .no{font-size:20px;padding-bottom:5px}.lesson .plate{width:min(100%,262px);margin:auto}.lesson h2{font-size:27px;margin-bottom:8px}.lesson p{font-size:17px;line-height:1.4;margin-bottom:.5em}.vocab{margin:8px 0;padding:5px 0;font-size:18px;gap:0 18px}.lesson .go{padding:9px 12px;font-size:16px}.lesson .gos{gap:9px;padding-right:30px}.toidx{margin-left:28px}}
 </style>
 <section class="sheet book" id="lessons" data-paper aria-label="Lessons">
   <span id="projects"></span>
@@ -458,9 +459,9 @@ footer{padding:44px 0 60px}footer p{width:max-content;max-width:100%;margin:auto
 <footer><p data-paper>© 2026 Calvin W. Hancock, Provo, Utah</p></footer>
 <div id="air" aria-hidden="true"><canvas id="fx"></canvas><canvas id="mist"></canvas></div>
 <script src="./assets/home/kernels.js?v=1"></script>
-<script src="./assets/home/gpu.js?v=3"></script>
-<script src="./assets/home/room.js?v=3"></script>
+<script src="./assets/home/gpu.js?v=4"></script>
+<script src="./assets/home/room.js?v=4"></script>
 <script src="./assets/home/plate.js?v=1"></script>
-<script src="./assets/home/book.js?v=3"></script>
+<script src="./assets/home/book.js?v=4"></script>
 </body>
 </html>
