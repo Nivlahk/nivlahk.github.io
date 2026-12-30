@@ -1,6 +1,6 @@
 // The book. A turning leaf is the real page, cut into narrow strips hinged to one another so the paper bends.
 {
-const $=id=>document.getElementById(id),book=$('lessons'),pages=[...document.querySelectorAll('.pg')],N=14;
+const $=id=>document.getElementById(id),book=$('lessons'),pages=[...document.querySelectorAll('.pg')],N=matchMedia('(hover:none) and (pointer:coarse)').matches?7:14;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let cur=0,leaf=null;
 function show(i){cur=i;pages.forEach((p,j)=>{p.classList.toggle('on',j===i);p.inert=j!==i;});$('prev').disabled=i===0;$('next').disabled=i===pages.length-1;window.plates?.show(i-1);}

@@ -3,12 +3,12 @@
 // then the melt catches up and it spurts. Draughts come and go too. The simulation decides what the flame makes of it.
 window.tendWick=()=>{const h=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);},w=(t,s)=>{const i=Math.floor(t),f=t-i,k=f*f*(3-2*f);return (h(i+s*57)*(1-k)+h(i+1+s*57)*k)*2-1;};
   let t=0,at=2.5,mode='',end=0,power=1,supply=1,target=1,draft=0,pull=0;
-  return (dt,lit,stir,gust=0)=>{t+=dt;
+  return (dt,lit,stir,gust=0,calm=false)=>{t+=dt;if(calm){mode='';at=t+1.5;}
     if(mode&&t>end){if(mode==='gutter'){mode='spurt';end=t+.10+Math.random()*.16;power=1.35+Math.random()*.6;}else{mode='';at=t+(Math.random()<.3?.35+Math.random()*.7:2.2+Math.random()*5);}}
     if(!mode&&t>at){const q=Math.random();if(q<.62){mode='gutter';end=t+.22+Math.random()*.55;power=.12+Math.random()*.35;pull=(Math.random()-.5)*1700;}else{mode='spurt';end=t+.08+Math.random()*.12;power=1.25+Math.random()*.4;}}
     target=mode==='gutter'?power+.22*w(t*15,3):mode==='spurt'?power:1+.10*w(t*2.1,1)+.06*w(t*9,2);
     supply+=(target-supply)*(1-Math.exp(-dt*(mode==='spurt'?34:mode?20:9)));draft+=((mode==='gutter'?pull*(.5+.5*w(t*11,4)):110*w(t*.6,5))-draft)*(1-Math.exp(-dt*9));
-    const s=Math.max(0,supply);return {rise:4000,puff:56*s*lit,fuel:lit*Math.min(1,.42+.62*s),thin:7.5+(s<.7?(.7-s)*9:0),fat:3.5,spread:.5,soot:20+8*Math.max(0,s-1),calm:1500,draft:draft+gust,rough:mode==='gutter'?900:230,stir,mode,s};};};
+    const s=Math.max(0,supply);return {rise:4000,puff:56*s*lit,fuel:lit*Math.min(1,.42+.62*s),thin:7.5+(s<.7?(.7-s)*9:0),fat:3.5,spread:.5,soot:20+8*Math.max(0,s-1),calm:1500,draft:draft+gust,rough:calm?90:mode==='gutter'?900:230,stir,mode,s};};};
 window.gpuRoom=async()=>{
   if(!navigator.gpu||!window.KERNELS||new URLSearchParams(location.search).has('gl'))return null;
   const ad=await navigator.gpu.requestAdapter({powerPreference:'low-power'});if(!ad)return null;
@@ -65,7 +65,7 @@ window.gpuRoom=async()=>{
       back.fit(w,H);air.fit(L.w,L.h);const mw=GW*2.5,mh=GH*2.5;mist.fit(mw,mh);mist.c.style.width=mw*cell/2.5+'px';mist.c.style.height=mh*cell/2.5+'px';
       dev.queue.writeBuffer(buf.bolt,0,s.bolt);dev.queue.writeBuffer(buf.sheets,0,new Float32Array(s.pap.slice(0,8).flat()));
       const all={sc:s.k,flash:s.flash,lit:s.lit,edge:EDGE,amb:s.amb,cx,cy,ch};
-      set('scene',{...all,n:w*H,w,ox:0,oy:s.y-s.OS,t:s.T,desk:s.desk,wx,wy,ww,wh,lx:s.ptr[0],ly:s.ptr[1],lz:s.ptr[2],bx,by_:by,bw,bh,nb:s.nb,np:Math.min(8,s.pap.length),ba:s.ba,be:s.be,hx:s.hit[0],hy:s.hit[1],shx:s.sh[0],shy:s.sh[1],shz:s.sh[2]});
+      set('scene',{...all,n:w*H,w,ox:0,oy:s.y-s.OS,t:s.sky,desk:s.desk,wx,wy,ww,wh,lx:s.ptr[0],ly:s.ptr[1],lz:s.ptr[2],bx,by_:by,bw,bh,nb:s.nb,np:Math.min(8,s.pap.length),ba:s.ba,be:s.be,hx:s.hit[0],hy:s.hit[1],shx:s.sh[0],shy:s.sh[1],shz:s.sh[2]});
       set('candle',{...all,n:L.w*L.h,w:L.w,ox:L.x,oy:L.y,lz:s.ptr[2]});
       set('haze',{...all,n:mw*mh,w:mw,h:mh,sc:cell/2.5});
       const e=dev.createCommandEncoder(),p=e.beginComputePass();go(p,'haze',{rgba:'mistpx',dye:'d'+d});go(p,'scene',{rgba:'back'});go(p,'candle',{rgba:'air',fire:'f'+ff});p.end();back.put(e);air.put(e);mist.put(e);dev.queue.submit([e.finish()]);busy++;dev.queue.onSubmittedWorkDone().finally(()=>busy--);}};

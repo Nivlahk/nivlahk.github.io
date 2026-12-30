@@ -42,7 +42,7 @@ void main(){
 }`;
 
 const SCENE=HEAD+`
-uniform vec2 uRes,uOff; uniform float uS,uT,uDesk,uFlash,uLit,uAmb; uniform vec4 uWin,uSm; uniform vec3 uCan,uPtr;
+uniform vec2 uRes,uOff; uniform float uS,uT,uDesk,uFlash,uLit,uAmb; uniform float uEven,uEnd; float FL; uniform vec4 uWin,uSm; uniform vec3 uCan,uPtr;
 uniform vec4 uPap[8]; uniform int uNp,uNb; uniform vec4 uBolt[72]; uniform float uBA,uBE; uniform vec2 uHit; uniform sampler2D uWood,uDye; uniform vec3 uSh; uniform float uLean;
 float box(vec2 p,vec4 r){vec2 c=r.xy+r.zw*.5,q=abs(p-c)-r.zw*.5;return length(max(q,0.))+min(max(q.x,q.y),0.);}
 const vec3 WARM=vec3(1.,.57,.26), COOL=vec3(.62,.74,1.);
@@ -53,15 +53,15 @@ vec3 light(vec2 p,vec3 n,float gloss,bool desk){
   vec2 cp=vec2(uCan.x,desk?max(uCan.y-16.,uDesk+10.):uCan.y-uCan.z); vec3 l=vec3(cp-p,desk?150.:95.); float d2=dot(l,l); l/=sqrt(d2);
   float k=uLit*flick()/(1.+d2/62000.); L+=WARM*k*(3.1*max(dot(n,l),0.)+gloss*5.*pow(max(dot(n,normalize(l+V)),0.),46.));
   // the lamp the reader carries
-  l=vec3(uPtr.xy-p,190.); d2=dot(l,l); l/=sqrt(d2); k=uPtr.z/(1.+d2/70000.);
+  l=(uEven>.5?vec3(uPtr.x-p.x,-70.,190.):vec3(uPtr.xy-p,190.)); d2=dot(l,l); l/=sqrt(d2); k=uPtr.z/(1.+d2/70000.);
   L+=vec3(1.,.66,.36)*k*(1.7*max(dot(n,l),0.)+gloss*2.2*pow(max(dot(n,normalize(l+V)),0.),60.));
   // lightning: the window's panes thrown across the desk
-  if(uFlash>.002){
+  if(FL>.002){
     if(desk){float dy=p.y-uDesk; vec2 q=vec2((p.x-uWin.x+dy*.42)/uWin.z,dy/(uWin.w*1.25)); vec2 g=abs(fract(q*vec2(3.,2.))-.5);
       float s=.02+.05*clamp(q.y,0.,1.); float in_=smoothstep(-s,s,q.x)*smoothstep(-s,s,1.-q.x)*smoothstep(-.02,.05,q.y)*(1.-smoothstep(.5,1.5,q.y));
       float bars=smoothstep(.5,.5-s*3.-.05,g.x)*smoothstep(.5,.5-s*2.-.05,g.y);
-      vec3 fl=normalize(vec3(-.35,-.75,.6)); L+=COOL*uFlash*(in_*bars*3.6+.35)*(max(dot(n,fl),0.)+gloss*.8*pow(max(dot(n,normalize(fl+V)),0.),18.));
-    } else L+=COOL*uFlash*.22;
+      vec3 fl=normalize(vec3(-.35,-.75,.6)); L+=COOL*FL*(in_*bars*3.6+.35)*(max(dot(n,fl),0.)+gloss*.8*pow(max(dot(n,normalize(fl+V)),0.),18.));
+    } else L+=COOL*FL*.22;
   }
   return L+uAmb*vec3(.80,.86,1.);
 }
@@ -74,14 +74,14 @@ vec3 storm(vec2 p){
   float cl=smoothstep(.25,.85,c*.7+c2*.35);
   vec3 s=mix(vec3(.010,.017,.032),vec3(.040,.052,.078),cl)*(1.1-.35*q.y);
   vec2 h=(uHit-uWin.xy)/uWin.zw; float near=exp(-2.6*length((u-vec2(h.x*asp,.12))*vec2(1.,1.3)));
-  s+=uFlash*vec3(.50,.56,.95)*(near*1.9+.13)*(.16+1.25*cl*cl+.4*c2);
+  s+=FL*vec3(.50,.56,.95)*(near*1.9+.13)*(.16+1.25*cl*cl+.4*c2);
   if(uBA>.003||uBE>.003){ float core=0.,gl=0.; for(int i=0;i<72;i++){ if(i>=uNb) break; vec4 b=uBolt[i]; float w=abs(b.w)>5000.?.34:1.; vec2 e=vec2(b.z,abs(b.w)>5000.?b.w-10000.:b.w);
       float d=seg(p,b.xy,e); core=max(core,w*smoothstep(1.9*w+.7,.25,d)); gl+=w*(1.1/(1.+d*d*.09)+.16/(1.+d*d*.0035)); }
     s+=uBA*(vec3(1.,.97,1.)*core*4.5+vec3(.55,.56,1.)*min(gl,3.5)*.55);
     s+=uBE*(vec3(1.,.42,.13)*(core*1.5+min(gl,2.5)*.10)); }
   // hills, and a schoolhouse with someone still up
   float hill=.80+.055*sin(q.x*5.+.6)+.018*ns(vec2(q.x*24.,2.)); float hill2=.875-.05*sin(q.x*4.+2.3);
-  vec3 hc=vec3(.007,.010,.012)+uFlash*vec3(.045,.055,.075);
+  vec3 hc=vec3(.007,.010,.012)+FL*vec3(.045,.055,.075);
   s=mix(s,hc*1.5,smoothstep(0.,.006,q.y-hill));
   vec2 z=(u-vec2(.235*asp,(.875-.05*sin(.235*4.+2.3))-.052)); float house=max(abs(z.x)-.062,abs(z.y-.02)-.045); float roof=max(abs(z.x)*.62+(z.y+.062)-.012*0.-.022,-(z.y+.075)); roof=max(abs(z.x)*.7+abs(z.y+.025)*1.-.052,z.y+.024);
   float bell=max(abs(z.x)-.012,abs(z.y+.085)-.022); float bt=max(abs(z.x)*1.6+(z.y+.107)-.0,-(z.y+.135)); float sil=min(min(house,roof),min(bell,bt));
@@ -91,10 +91,10 @@ vec3 storm(vec2 p){
   // rain
   float rn=0.; for(int i=0;i<3;i++){float f=float(i); vec2 r=vec2(u.x*(46.+f*34.)+u.y*(7.+f*3.),u.y*(2.6+f)-uT*(3.4-f*.5)); float id=floor(r.x); r.y+=h1(id+f*77.)*9.;
     float on=step(.62,h2(vec2(id,floor(r.y)))); rn+=on*smoothstep(.16,.0,abs(fract(r.x)-.5))*smoothstep(0.,.5,fract(r.y))*smoothstep(1.,.75,fract(r.y))*(1.-f*.25);}
-  s+=rn*(vec3(.028,.036,.052)+uFlash*vec3(.22,.25,.34));
+  s+=rn*(vec3(.028,.036,.052)+FL*vec3(.22,.25,.34));
   // drops on the glass, some of them running
   for(int i=0;i<2;i++){float f=float(i),sc=17.+f*13.; vec2 g=u*sc; float col=floor(g.x); g.y-=uT*(.05+.22*step(.7,h1(col+f*9.)))*(1.+.7*sin(uT*.7+col)*0.); vec2 id=floor(g),c0=vec2(.3+.4*h2(id+f),.5); vec2 e=(fract(g)-c0)*vec2(1.,.72);
-    float r=.05+.12*h2(id+4.); float dd=length(e); float m=step(.5,h2(id+11.))*smoothstep(r,r-.06,dd); s=mix(s,s*.75+(vec3(.05,.065,.09)+uFlash*vec3(.5,.55,.75))*smoothstep(-.1,.14,e.y),m*.75);}
+    float r=.05+.12*h2(id+4.); float dd=length(e); float m=step(.5,h2(id+11.))*smoothstep(r,r-.06,dd); s=mix(s,s*.75+(vec3(.05,.065,.09)+FL*vec3(.5,.55,.75))*smoothstep(-.1,.14,e.y),m*.75);}
   // the candle, caught in the glass
   vec2 g=p-vec2(uCan.x+16.,uCan.y-uCan.z-22.); s+=uLit*WARM*(.22*exp(-dot(g*vec2(1.,.45),g*vec2(1.,.45))/60.)+.05*exp(-length(g)/60.));
   return s;
@@ -105,11 +105,11 @@ vec3 paper(vec2 p,int i,vec4 r){
   float sp=smoothstep(.80,.90,ns(p*.045+float(i)*9.)*.65+f*.42); return mix(c,c*vec3(.80,.62,.45),sp*.5);
 }
 void main(){
-  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uS+uOff; vec3 c; bool desk=p.y>uDesk;
+  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uS+uOff; FL=uFlash*(uEven>.5?1.-smoothstep(uEnd-150.,uEnd-8.,p.y):1.); vec3 c; bool desk=p.y>uDesk;
   if(desk){ // desk top
     vec2 wp=p-vec2(0.,uDesk); vec4 w=wood(wp); vec3 n=woodN(wp,2.6); float gl=.10*smoothstep(.45,.7,w.a);
     vec3 L=light(p,n,0.,true), G=light(p,n,gl,true)-L; c=w.rgb*L+G*.75;
-    c*=mix(.35,1.,smoothstep(0.,26.,wp.y)); c+=w.rgb*.8*smoothstep(3.,0.,abs(wp.y-3.))*(uLit*WARM*exp(-abs(p.x-uCan.x)/260.)+uFlash*COOL);
+    c*=mix(.35,1.,smoothstep(0.,26.,wp.y)); c+=w.rgb*.8*smoothstep(3.,0.,abs(wp.y-3.))*(uLit*WARM*exp(-abs(p.x-uCan.x)/260.)+FL*COOL);
   } else { // plaster wall with a panelled rail
     float pl=fb(p*.021)*.6+fb(p*.16)*.4; float e=1.5; vec3 n=normalize(vec3(fb((p-vec2(e,0.))*.11)-fb((p+vec2(e,0.))*.11),fb((p-vec2(0.,e))*.11)-fb((p+vec2(0.,e))*.11),1.15));
     vec3 a=vec3(.105,.135,.115)*(.72+.55*pl); c=a*light(p,n,0.,false)*1.15;
@@ -124,9 +124,9 @@ void main(){
       float g=max(inn,-bar); // <0 on glass
       if(g<0.){ c=storm(p); c*=.45+.55*smoothstep(0.,16.,-g); }
       else { bool vert=(inn>0.)?(q.x<0.||q.x>1.)&&(p.y>in_.y-rim*.0&&q.y>-.0&&q.y<1.):bx-5.<by-6.; vec2 wp=vert?p.yx+vec2(300.,40.):p+vec2(90.,610.); vec4 w=wood(wp*vec2(1.,.62)); 
-        float prof=smoothstep(0.,7.,g); vec3 n=normalize(vec3(0.,0.,1.)+vec3(woodN(wp,1.6).xy,0.)); c=w.rgb*1.55*light(p,n,0.,false); c*=.45+.62*prof; c+=COOL*uFlash*.35*(1.-prof)*w.rgb*6.; c*=.7+.3*smoothstep(0.,5.,-wd); }
+        float prof=smoothstep(0.,7.,g); vec3 n=normalize(vec3(0.,0.,1.)+vec3(woodN(wp,1.6).xy,0.)); c=w.rgb*1.55*light(p,n,0.,false); c*=.45+.62*prof; c+=COOL*FL*.35*(1.-prof)*w.rgb*6.; c*=.7+.3*smoothstep(0.,5.,-wd); }
     }
-    float sd=box(p,sill); if(sd<0.){vec4 w=wood(p+vec2(0.,900.)); c=w.rgb*1.8*light(p,vec3(0.,-.35,.93),0.,false)*(.55+.75*smoothstep(sill.w,0.,p.y-sill.y)); c+=w.rgb*COOL*uFlash*3.*smoothstep(8.,0.,p.y-sill.y);}
+    float sd=box(p,sill); if(sd<0.){vec4 w=wood(p+vec2(0.,900.)); c=w.rgb*1.8*light(p,vec3(0.,-.35,.93),0.,false)*(.55+.75*smoothstep(sill.w,0.,p.y-sill.y)); c+=w.rgb*COOL*FL*3.*smoothstep(8.,0.,p.y-sill.y);}
   }
   vec2 k=p-uCan.xy; float H=uCan.z;
   c+=uLit*flick()*WARM*.15*exp(-length((k+vec2(0.,H+24.))*vec2(1.,.85))/62.);
@@ -138,7 +138,7 @@ void main(){
       if(bk&&dd>0.){ vec2 q=p-(r.xy+r.zw); float o2=max(p.x-(r.x+r.z),p.y-(r.y+r.w)); float blk=box(p,r+vec4(0.,0.,12.,9.)); 
         if(blk<0.&&p.x>r.x&&p.y>r.y){float ln=.55+.45*step(.42,fract(o2/3.)); c=vec3(.70,.55,.33)*ln*L*.62;}
         else {float cl=.75+.5*ns(p*vec2(.9,.12))*ns(p*vec2(.12,.9)); c=vec3(.24,.028,.016)*cl*(L+.12)*(.7+.5*smoothstep(0.,4.,-d));} }
-      else { float lm=dot(L,vec3(.4,.45,.15)); L=vec3(.70,.625,.53)+(vec3(1.,.86,.66)*.62)*(1.-exp(-lm*.75))+COOL*uFlash*.22; c=paper(p,i,r)*L*1.06; if(bk) c*=.86+.14*smoothstep(0.,34.,p.x-r.x); }
+      else { float lm=dot(L,vec3(.4,.45,.15)); L=vec3(.70,.625,.53)+(vec3(1.,.86,.66)*.62)*(1.-exp(-lm*.75))+COOL*FL*.22; c=paper(p,i,r)*L*1.06; if(bk) c*=.86+.14*smoothstep(0.,34.,p.x-r.x); }
     } }
   // the dish's shadow, softer the higher it is held
   {vec2 g=(p-uSh.xy)*vec2(.018,.06)/(1.+uSh.z*1.6); float q=exp(-dot(g,g)*1.2); c*=1.-.75*q/(1.+uSh.z*2.5);}
@@ -182,7 +182,7 @@ void main(){vec2 q=gl_FragCoord.xy+vec2(0.,uB); if(q.y>uRes2.y){o=vec4(0);return
   float m=uLit*flick()*(.1+.85*exp(-length(p-uCan.xy+vec2(0.,uCan.z+20.))/85.)); vec3 c=vec3(.17,.187,.215)*(1.+uAmb*2.)+m*vec3(1.,.66,.4)+uFlash*vec3(.71,.79,.95); c*=1.06; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*k+(h2(q)-.5)/255.,k);}`;
 
 function fallback(why){document.documentElement.classList.add('flat');cv.remove();$('fx').remove();$('mist').remove();$('say').textContent='';console.warn(why);}
-function glRoom(){
+function glRoom(lite=false){
   const gl=cv.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power'});
   if(!gl)return null;
   const prog=fs=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}
@@ -196,11 +196,11 @@ function glRoom(){
   // wood, once
   const wood=tex(2048,2048,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.LINEAR_MIPMAP_LINEAR,gl.MIRRORED_REPEAT);
   const B=prog(BAKE);to(wood,B);draw();gl.bindTexture(gl.TEXTURE_2D,wood.x);gl.generateMipmap(gl.TEXTURE_2D);
-  const S=prog(SCENE),Y=prog(LAYER),Z=prog(MIST),mi=$('mist'),m2=mi.getContext('2d'),fx=$('fx'),f2=fx.getContext('2d');
+  const S=prog(SCENE),Y=lite?null:prog(LAYER),Z=lite?null:prog(MIST),mi=$('mist'),m2=mi.getContext('2d'),fx=$('fx'),f2=fx.getContext('2d');
 
   // smoke: a small incompressible fluid, solved every frame
   let sim=null,cell=1,GW=0,GH=0;
-  if((gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))&&!reduce){
+  if(!lite&&(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))){
     const H=HEAD+`uniform sampler2D uV,uX,uD;uniform vec2 px,G;uniform float dt,uT,src,lit,k;uniform vec4 uM,uW,uP;\nfloat sg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/(dot(d,d)+1e-4),0.,1.));}\n`; // uW: wick now, wick before · uP: wick velocity, lift, width
     const adv=H+`uniform float fade;void main(){vec2 u=gl_FragCoord.xy*px;vec2 v=texture(uV,u).xy;v=texture(uV,u-.5*dt*v/G).xy;vec2 q=u-dt*v/G;vec2 e=step(vec2(0.),q)*step(q,vec2(1.));o=texture(uX,q)*fade*e.x*e.y;}`;
     const frc=H+`float cu(vec2 u){return texture(uV,u+vec2(px.x,0)).y-texture(uV,u-vec2(px.x,0)).y-texture(uV,u+vec2(0,px.y)).x+texture(uV,u-vec2(0,px.y)).x;}
@@ -252,7 +252,7 @@ function glRoom(){
     pass(s.D,s.d,{uV:V.a},{});for(let i=0;i<16;i++){pass(s.J,s.p.b,{uX:s.p.a,uD:s.d},{});s.p.flip();}pass(s.R,V.b,{uV:V.a,uX:s.p.a},{});V.flip();
     pass(s.A,K.b,{uV:V.a,uX:K.a},{dt,fade:Math.exp(-dt*.13)});K.flip();pass(s.I,K.b,{uX:K.a,uD:fire.f.a},c);K.flip();flame(q);}
 
-  function uni(q,P,w,h,ox,oy){to(null,P);const u=P.u,f=(n,...v)=>gl['uniform'+v.length+'f'](u(n),...v);f('uRes',w,h);f('uOff',ox,oy);f('uS',q.k);f('uT',q.T);f('uDesk',q.desk);f('uFlash',q.flash);f('uLit',q.lit);f('uAmb',q.amb);
+  function uni(q,P,w,h,ox,oy){to(null,P);const u=P.u,f=(n,...v)=>gl['uniform'+v.length+'f'](u(n),...v);f('uRes',w,h);f('uOff',ox,oy);f('uS',q.k);f('uT',q.sky);f('uDesk',q.desk);f('uFlash',q.flash);f('uLit',q.lit);f('uAmb',q.amb);
     f('uWin',...q.win);f('uCan',...q.can);f('uPtr',...q.ptr);gl.uniform4fv(u('uPap'),q.pap.flat());gl.uniform1i(u('uNp'),q.pap.length);gl.uniform1i(u('uNb'),q.nb);gl.uniform4fv(u('uBolt'),q.bolt);f('uBA',q.ba);f('uBE',q.be);f('uHit',...q.hit);f('uSh',...q.sh);
     bind(P,'uWood',wood.x,0);bind(P,'uDye',sim&&sim.k?sim.k.a.x:wood.x,1);bind(P,'uFire',fire?fire.f.a.x:wood.x,2);bind(P,'uLv',fire?fire.l.x:wood.x,3);}
   function render(q){const {x,y,w,h}=q.layer,lw=Math.min(w,cv.width),lh=Math.min(h,cv.height);
@@ -261,10 +261,48 @@ function glRoom(){
       // the drawing surface can be shorter than the smoke, so it is copied over in strips
       for(let b=0;b<GH*2.5;b+=h){uni(q,Z,w,h,0,0);gl.uniform1f(Z.u('uC'),cell/2.5);gl.uniform2f(Z.u('uRes2'),GW*2.5,GH*2.5);gl.uniform1f(Z.u('uB'),b);gl.viewport(0,0,w,h);draw();m2.drawImage(cv,0,cv.height-h,w,h,0,GH*2.5-b-h,w,h);}}
     uni(q,S,cv.width,cv.height,0,q.y-q.OS);draw();}
-  return {name:'webgl',smoke:!!sim,most:3.2e6,fitAir,step,render,busy:()=>false,lost:new Promise(r=>cv.addEventListener('webglcontextlost',e=>{e.preventDefault();r();}))};
+  // phones: one stretch of the page, drawn at whatever size the canvas is
+  const plain=(q,y)=>{uni(q,S,cv.width,cv.height,0,y);const u=S.u;gl.uniform1f(u('uEven'),1);gl.uniform1f(u('uEnd'),q.end);draw();};
+  return {name:'webgl',plain,smoke:!!sim,most:3.2e6,fitAir,step,render,busy:()=>false,lost:new Promise(r=>cv.addEventListener('webglcontextlost',e=>{e.preventDefault();r();}))};
 }
 
+// ---- phones: no candle, fire or smoke. The desk and its papers are drawn once into still pictures that scroll like any
+// other image; only the window at the top stays alive, and only while it is on screen.
+function phoneRoom(){
+  document.documentElement.classList.add('phone','baking');const eng=glRoom(true);if(!eng)return fallback('no graphics');
+  const room=$('room'),tiles=[],TILE=900,bolt=new Float32Array(288);let W=0,k=1,live=Math.min(devicePixelRatio||1,1.5),geo=null,key='',job=0,sky=0,T=0,flash=0,ba=0,be=0,nb=0,hit=[0,0],pulses=[],next=2,still=reduce,last=0,slow=0,count=0;
+  const rect=e=>{const r=e.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];};
+  const state=k=>({k,sky,T,desk:geo.desk,flash,lit:0,amb:.2,win:geo.win,can:[-900,-900,1],ptr:[W*.5,0,1],pap:geo.pap,bolt,nb,ba,be,hit,sh:[-9999,-9999,0],end:geo.end});
+  function paint(){cv.width=Math.round(W*live);cv.height=Math.round(geo.end*live);eng.plain(state(cv.width/W),0);}
+  function lay(){W=document.documentElement.clientWidth;const sc=rect($('scene')),win=rect($('win')),pap=[...document.querySelectorAll('[data-paper]')].map(rect),H=Math.ceil(rect(document.body)[3]),now=JSON.stringify([W,H,win,pap].flat(2).map(Math.round));
+    if(now===key)return;key=now;geo={win,desk:win[1]+win[3]+34,pap,end:Math.round(pap[0][1]>win[1]+win[3]?pap[0][1]-24:Math.max(sc[1]+sc[3],pap[0][1]+pap[0][3])+44),H};cv.style.width=W+'px';cv.style.height=geo.end+'px';bake(++job);}
+  function bake(id){k=Math.min(devicePixelRatio||1,2);const n=Math.ceil(geo.H/TILE),had=[flash,ba,be];
+    while(tiles.length>n)tiles.pop().remove();while(tiles.length<n){const t=document.createElement('canvas');t.className='tile';room.prepend(t);tiles.push(t);}
+    let i=0;const one=()=>{if(id!==job)return;const h=Math.min(TILE,geo.H-i*TILE),t=tiles[i];cv.width=t.width=Math.round(W*k);cv.height=t.height=Math.round(h*k);t.style.cssText=`top:${i*TILE}px;width:${W}px;height:${h}px`;
+      const q=state(cv.width/W);q.flash=q.ba=q.be=0;eng.plain(q,i*TILE);t.getContext('2d').drawImage(cv,0,0);paint();if(++i<n)requestAnimationFrame(one);else document.documentElement.classList.remove('baking');};one();}
+  function strike(x){const s=boltFor(geo.win,x);nb=s.nb;bolt.set(s.bolt);hit=s.hit;pulses=[[T,1],[T+.42,.7]];next=T+5+Math.random()*9;wake();}
+  let awake=false;const wake=()=>{if(!awake){awake=true;last=0;requestAnimationFrame(frame);}};
+  function frame(t){const seen=geo&&scrollY<geo.end&&!document.hidden;if(!seen||still&&!pulses.length){awake=false;return;}requestAnimationFrame(frame);if(last&&t-last<30)return; // thirty pictures a second is plenty for rain
+    const dt=last?Math.min(.1,(t-last)/1000):.033;last=t;T+=dt;if(!still)sky+=dt;if(!still&&T>next)strike();
+    const f=glowOf(pulses,T);[flash,ba,be]=f;if(pulses.length&&T-pulses.at(-1)[0]>3)pulses=[];if(document.documentElement.classList.contains('baking'))return;paint();
+    slow+=dt;if(++count===40){if(slow/40>.045&&live>.8)live=Math.max(.8,live*.8);slow=count=0;}}
+  $('say').textContent='Tap the window for lightning.';$('win').onclick=e=>strike(e.detail?Math.max(geo.win[0]+30,Math.min(geo.win[0]+geo.win[2]-30,e.pageX)):undefined);
+  const label=()=>{$('still').textContent=still?'Let it storm':'Still the storm';$('still').setAttribute('aria-pressed',still);};label();$('still').onclick=()=>{still=!still;label();next=T+1.5;wake();};
+  window.room={gust(){},photo(r){const o=document.createElement('canvas');o.width=Math.round(r.width*k);o.height=Math.round(r.height*k);const c=o.getContext('2d'),top=r.top+scrollY;tiles.forEach((t,i)=>c.drawImage(t,-(r.left+scrollX)*k,(i*TILE-top)*k));return o;}};
+  addEventListener('scroll',wake,{passive:true});document.addEventListener('visibilitychange',wake);new ResizeObserver(lay).observe(document.body);document.fonts?.ready.then(lay);
+  eng.lost.then(()=>{job++;geo=null;document.documentElement.classList.remove('phone','baking');tiles.forEach(t=>t.remove());fallback('graphics lost');});
+  document.documentElement.dataset.engine='phone';lay();wake();
+}
+// a bolt for a window: up to 72 short pieces
+function boltFor(w,x){const s=[],bolt=new Float32Array(288);const x0=x??w[0]+w[2]*(.15+.7*Math.random()),y0=w[1]+8,y1=w[1]+w[3]*(.70+.12*Math.random());
+    // midpoint displacement: each half of a segment wanders again, which is why real bolts look jagged at every size
+    const grow=(a,b,r,n)=>{let P=[a,b];for(let i=0;i<n;i++){const Q=[P[0]];for(let j=1;j<P.length;j++){const [p,q]=[P[j-1],P[j]],l=Math.hypot(q[0]-p[0],q[1]-p[1]);const o=(Math.random()-.5)*l*r;Q.push([(p[0]+q[0])/2+o,(p[1]+q[1])/2+(Math.random()-.5)*l*.16],q);}P=Q;}return P;};
+    const main=grow([x0,y0],[x0+(Math.random()-.5)*w[2]*.4,y1],.62,5);for(let i=1;i<main.length;i++)s.push([...main[i-1],...main[i]]);
+    for(let b=0;b<5;b++){const i=3+Math.floor(Math.random()*22),p=main[i],side=Math.random()<.5?-1:1,l=w[3]*(.12+.2*Math.random());const B=grow(p,[p[0]+side*l*.8,p[1]+l],.7,3);for(let j=1;j<B.length;j++)s.push([...B[j-1],B[j][0],B[j][1]+10000]);}
+    s.slice(0,72).forEach((q,i)=>bolt.set(q,i*4));return {bolt,nb:Math.min(72,s.length),hit:[x0,y0]};}
+function glowOf(pulses,T){let flash=0,ba=0,be=0;for(const [t,a] of pulses){const e=T-t;if(e<0)continue;const rise=Math.min(1,e/.035);flash+=a*rise*Math.exp(-e*5.2);ba=Math.max(ba,a*rise*Math.exp(-e*6.5));be=Math.max(be,a*rise*Math.exp(-e*2.2)*(1-Math.exp(-e*9)));}return [flash<.002?0:flash,ba,be];}
 async function boot(){
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)return phoneRoom();
   let eng=null;try{eng=await window.gpuRoom?.();}catch(e){console.warn('WebGPU:',e);cv=fresh();}
   if(!eng)eng=glRoom();if(!eng)return fallback('no graphics');
   const stir=[0,0,0,0],hand=[0,0,0,0],wick=tendWick();let mx=0,my=0;
@@ -275,9 +313,9 @@ async function boot(){
   function measure(){W=document.documentElement.clientWidth;Hh=innerHeight+2*OS;cv.style.width=W+'px';cv.style.height=Hh+'px';scale=Math.min(scale,Math.sqrt(eng.most/(W*Hh)));cv.width=Math.round(W*scale);cv.height=Math.round(Hh*scale);
     const w=rect($('win')),c=rect($('candle')),pap=[...document.querySelectorAll('[data-paper]')].map(rect),sc=rect($('scene'));
     // the candle's button is laid out by CSS; everything after that is an offset from home
-    const hx=c[0]-off[0]+c[2]/2,hy=c[1]-off[1]+c[3]-16; geo={w,home:[hx,hy],ch:c[3]*.56,desk:hy-34,pap,floor:sc[1]+sc[3]+(W>820?16:-14),left:pap[0][0]+pap[0][2]+19,end:pap[0][1]-13}; if(!held)rest(off); place(); const hr=rect(document.querySelector('.hero'));if(eng.smoke&&!reduce)eng.fitAir(W,hr[1]+hr[3]);
+    const hx=c[0]-off[0]+c[2]/2,hy=c[1]-off[1]+c[3]-16; geo={w,home:[hx,hy],ch:c[3]*.56,desk:hy-34,pap,floor:sc[1]+sc[3]+(W>820?16:-14),left:pap[0][0]+pap[0][2]+19,end:pap[0][1]-13}; if(!held)rest(off); place(); const hr=rect(document.querySelector('.hero'));if(eng.smoke)eng.fitAir(W,hr[1]+hr[3]);
     // smoke belongs to the picture with the window: at the title page's cover it passes behind
-    $('mist').style.clipPath=W>820?`inset(0 0 0 ${geo.left}px)`:`polygon(0 0,100% 0,100% ${geo.end}px,0 ${geo.end}px)`; dirty=true;}
+    $('mist').style.clipPath=W>820?`inset(0 0 0 ${geo.left}px)`:`polygon(0 0,100% 0,100% ${geo.end}px,0 ${geo.end}px)`; dirty=true;if(frame.y!==undefined)render(scrollY);}
   let off=[0,0],goal=[0,0],held=false,gust=0;
   // where a candle let go at this spot would come to stand
   // and so does the candle: it can go anywhere in that picture, but not out over the page
@@ -285,36 +323,31 @@ async function boot(){
   function rest(o){const x=Math.max(west(),Math.min(W-72,geo.home[0]+o[0])),y=Math.max(geo.desk+20,Math.min(geo.floor,geo.home[1]+o[1]));goal=[x-geo.home[0],y-geo.home[1]];return goal;}
   function place(){const x=geo.home[0]+off[0],y=geo.home[1]+off[1];geo.c=[x,y,geo.ch];$('candle').style.translate=`${off[0]}px ${off[1]}px`;}
   function move(nx,ny){mx+=nx-off[0];my+=ny-off[1];off=[nx,ny];place();dirty=true;}
-  let lit=1,litTo=1,puff=0,flash=0,ba=0,be=0,bolt=new Float32Array(288),nb=0,hit=[0,0],pulses=[],next=2.2,still=reduce,dirty=true,T=0,last=0,ptr=[0,0,0],pt=[innerWidth*.5,innerHeight*.6];
-  function strike(x){const w=geo.w,s=[];const x0=x??w[0]+w[2]*(.15+.7*Math.random()),y0=w[1]+8,y1=w[1]+w[3]*(.70+.12*Math.random());
-    // midpoint displacement: each half of a segment wanders again, which is why real bolts look jagged at every size
-    const grow=(a,b,r,n)=>{let P=[a,b];for(let i=0;i<n;i++){const Q=[P[0]];for(let j=1;j<P.length;j++){const [p,q]=[P[j-1],P[j]],l=Math.hypot(q[0]-p[0],q[1]-p[1]);const o=(Math.random()-.5)*l*r;Q.push([(p[0]+q[0])/2+o,(p[1]+q[1])/2+(Math.random()-.5)*l*.16],q);}P=Q;}return P;};
-    const main=grow([x0,y0],[x0+(Math.random()-.5)*w[2]*.4,y1],.62,5);for(let i=1;i<main.length;i++)s.push([...main[i-1],...main[i]]);
-    for(let b=0;b<5;b++){const i=3+Math.floor(Math.random()*22),p=main[i],side=Math.random()<.5?-1:1,l=w[3]*(.12+.2*Math.random());const B=grow(p,[p[0]+side*l*.8,p[1]+l],.7,3);for(let j=1;j<B.length;j++)s.push([...B[j-1],B[j][0],B[j][1]+10000]);}
-    nb=Math.min(72,s.length);s.slice(0,nb).forEach((q,i)=>bolt.set(q,i*4));hit=[x0,y0];pulses=[[T,1],[T+.42,.7]];if(Math.random()<.4)pulses.push([T+.95,.4]);next=T+5+Math.random()*9;dirty=true;}
+  let lit=1,litTo=1,puff=0,flash=0,ba=0,be=0,bolt=new Float32Array(288),nb=0,hit=[0,0],pulses=[],next=2.2,still=reduce,dirty=true,T=0,sky=0,last=0,ptr=[0,0,0],pt=[innerWidth*.5,innerHeight*.6];
+  function strike(x){const s=boltFor(geo.w,x);nb=s.nb;bolt.set(s.bolt);hit=s.hit;pulses=[[T,1],[T+.42,.7]];if(Math.random()<.4)pulses.push([T+.95,.4]);next=T+5+Math.random()*9;dirty=true;}
   function state(y){const k=cv.width/W,g=[geo.home[0]+goal[0],held?rest(off)[1]+geo.home[1]:geo.home[1]+goal[1]],x=geo.c[0]-110,ly=geo.c[1]-geo.ch-150;
-    return {k,T,y,OS,desk:geo.desk,flash,lit,amb:.17,win:geo.w,smoky:eng.smoke&&!reduce,can:geo.c,ptr,pap:geo.pap,bolt,nb,ba,be,hit,sh:[geo.c[0],g[1]+8,Math.min(1,Math.abs(g[1]-geo.c[1])/260)],layer:{x,y:ly,w:Math.round(220*k),h:Math.round((geo.c[1]+34-ly)*k)}};}
+    return {k,T,sky,y,OS,desk:geo.desk,flash,lit,amb:.17,win:geo.w,smoky:eng.smoke,can:geo.c,ptr,pap:geo.pap,bolt,nb,ba,be,hit,sh:[geo.c[0],g[1]+8,Math.min(1,Math.abs(g[1]-geo.c[1])/260)],layer:{x,y:ly,w:Math.round(220*k),h:Math.round((geo.c[1]+34-ly)*k)}};}
   function render(y){const q=state(y),L=q.layer,fx=$('fx');eng.render(q);fx.style.width=L.w/q.k+'px';fx.style.height=L.h/q.k+'px';fx.style.transform=`translate(${L.x}px,${L.y}px)`;cv.style.transform=`translateY(${y-OS}px)`;}
   window.room={gust(d){gust=d;stir[0]=20;stir[1]=60;stir[2]=d*.9;stir[3]=2;dirty=true;},
     photo(r){render(scrollY);const k=cv.width/W,o=document.createElement('canvas');o.width=Math.round(r.width*k);o.height=Math.round(r.height*k);o.getContext('2d').drawImage(cv,r.left*k,(r.top+OS)*k,o.width,o.height,0,0,o.width,o.height);return o;}};
   function frame(now){requestAnimationFrame(frame);if(document.hidden||!geo){last=now;return;}if(eng.busy())return;
-    const real=Math.min(.1,(now-last)/1000);last=now;const dt=Math.max(.002,Math.min(.033,real)); T+=real;
+    const real=Math.min(.1,(now-last)/1000);last=now;const dt=Math.max(.002,Math.min(.033,real)); T+=real;if(!still)sky+=real;
     if(!still&&T>next)strike(); flash=0;ba=0;be=0;for(const [t,a] of pulses){const e=T-t;if(e<0)continue;const rise=Math.min(1,e/.035);flash+=a*rise*Math.exp(-e*5.2);ba=Math.max(ba,a*rise*Math.exp(-e*6.5));be=Math.max(be,a*rise*Math.exp(-e*2.2)*(1-Math.exp(-e*9)));}
     if(flash<.002)flash=0; lit+=(litTo-lit)*(1-Math.exp(-real*(litTo?5:16)));if(Math.abs(lit-litTo)<.002)lit=litTo; if(puff>0)puff-=real*.22;
     const y=scrollY,tx=pt[0],ty=pt[1]+y; const mv=Math.abs(tx-ptr[0])+Math.abs(ty-ptr[1]); ptr[0]+=(tx-ptr[0])*.14;ptr[1]+=(ty-ptr[1])*.14; const lamp=Math.min(1,Math.max(0,(y-innerHeight*.25)/(innerHeight*.5)));ptr[2]=lamp+(1-lamp)*(.03+.17*lit);
     if(!held&&Math.abs(goal[0]-off[0])+Math.abs(goal[1]-off[1])>.3){const e=1-Math.exp(-real*11);move(off[0]+(goal[0]-off[0])*e,off[1]+(goal[1]-off[1])*e);}
     gust*=Math.exp(-real*2.6);
-    const see=y<geo.floor, live=see&&!still; if(!(live||flash||dirty||mv>.6||y!==frame.y))return; frame.y=y;dirty=false;
-    if(live&&eng.smoke&&!reduce){const cl=v=>Math.max(-40,Math.min(40,v));mx=cl(mx);my=cl(my);eng.step({wick:[geo.c[0],geo.c[1]-geo.ch],dt,T,lit,src:lit>.5?4:Math.max(0,puff)*95,stir,mx,my,fire:wick(dt,lit,hand,gust*60)});hand[2]*=.5;hand[3]*=.5;mx=my=0;stir[2]*=.5;stir[3]*=.5;}
+    const see=y<geo.floor, live=see; if(!(live||flash||dirty||mv>.6||y!==frame.y))return; frame.y=y;dirty=false;
+    if(live&&eng.smoke){const cl=v=>Math.max(-40,Math.min(40,v));mx=cl(mx);my=cl(my);eng.step({wick:[geo.c[0],geo.c[1]-geo.ch],dt,T,lit,src:lit>.5?4:Math.max(0,puff)*95,stir,mx,my,fire:wick(dt,lit,hand,gust*60,still)});hand[2]*=.5;hand[3]*=.5;mx=my=0;stir[2]*=.5;stir[3]*=.5;}
     render(y);
     // slow machine: trade sharpness for smoothness
     if(live){frame.n=(frame.n||0)+1;frame.s=(frame.s||0)+real;if(frame.n===45){if(frame.s/45>.026&&scale>.6){scale=Math.max(.6,scale*.8);measure();}frame.n=frame.s=0;}}
   }
   $('win').onclick=e=>{const w=geo.w;strike(e.detail?Math.max(w[0]+30,Math.min(w[0]+w[2]-30,e.pageX)):undefined);};
   const cb=$('candle');let grab=null,moved=false;
-  const snuff=()=>{litTo=litTo?0:1;puff=litTo?0:1;dirty=true;cb.setAttribute('aria-pressed',!!litTo);$('say').textContent=litTo?'Carry the candle. Tap it to blow it out.':'Tap the wick to relight it.';if(still)lit=litTo;};
+  const snuff=()=>{litTo=litTo?0:1;puff=litTo?0:1;dirty=true;cb.setAttribute('aria-pressed',!!litTo);$('say').textContent=litTo?'Carry the candle. Tap it to blow it out.':'Tap the wick to relight it.';};
   cb.onpointerdown=e=>{if(e.button)return;grab=[e.pageX-off[0],e.pageY-off[1],e.pageX,e.pageY];moved=false;cb.setPointerCapture(e.pointerId);};
-  cb.onpointermove=e=>{if(!grab)return;if(!moved&&Math.hypot(e.pageX-grab[2],e.pageY-grab[3])<6)return;moved=held=true;cb.classList.add('held');const x=Math.max(west()-(W>820?0:26),Math.min(W-60,geo.home[0]+e.pageX-grab[0])),y=Math.max(geo.ch+60,Math.min(geo.floor,geo.home[1]+e.pageY-grab[1]));move(x-geo.home[0],y-geo.home[1]);};
+  cb.onpointermove=e=>{if(!grab)return;if(!moved&&Math.hypot(e.pageX-grab[2],e.pageY-grab[3])<10)return;moved=held=true;cb.classList.add('held');const x=Math.max(west()-(W>820?0:26),Math.min(W-60,geo.home[0]+e.pageX-grab[0])),y=Math.max(geo.ch+60,Math.min(geo.floor,geo.home[1]+e.pageY-grab[1]));move(x-geo.home[0],y-geo.home[1]);};
   const drop=()=>{if(!grab)return;grab=null;held=false;cb.classList.remove('held');rest(off);dirty=true;};
   cb.onpointerup=drop;cb.onpointercancel=drop;cb.onclick=e=>{if(moved&&e.detail){moved=false;return;}snuff();};
   cb.onkeydown=e=>{const d={ArrowLeft:[-36,0],ArrowRight:[36,0],ArrowUp:[0,-18],ArrowDown:[0,18]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();rest([goal[0]+d[0],goal[1]+d[1]]);dirty=true;};
